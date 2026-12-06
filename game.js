@@ -13,6 +13,9 @@ const player = {
   animationTime: 0
 };
 const orbCount = 6;
+const initialLives = 3;
+const initialTimeSeconds = 60;
+const orbsToWin = 10;
 const orbPalette = [
   { core: "#a9fbff", edge: "#0da9ff", glow: "rgba(35, 205, 255, 0.95)", halo: "rgba(71, 225, 255, 0.55)" },
   { core: "#ffe6b5", edge: "#ff7d32", glow: "rgba(255, 133, 57, 0.9)", halo: "rgba(255, 177, 88, 0.52)" },
@@ -24,12 +27,16 @@ const orbs = [];
 const blockedMovementKeys = new Set();
 const movementSpeed = 280;
 const pressedKeys = new Set();
-let isPlaying = false;
+let gameState = "menu";
 let collisionFeedback = false;
 let canvasWidth = 0;
 let canvasHeight = 0;
 let previousFrameTime = 0;
 let hazardAnimationTime = 0;
+let score = 0;
+let lives = initialLives;
+let timeRemaining = initialTimeSeconds;
+let collectedOrbs = 0;
 
 function getHazardRadius() {
   return Math.max(40, Math.min(canvasWidth, canvasHeight) * 0.12);
@@ -48,17 +55,31 @@ function isPlayerTouchingHazard() {
   return distanceFromCenter <= player.radius + getHazardRadius();
 }
 
-function resetPlayerAfterCollision() {
-  pressedKeys.forEach((key) => blockedMovementKeys.add(key));
-  pressedKeys.clear();
-
+function placePlayerAtSafeStart() {
   const safePosition = getSafePlayerPosition();
   player.x = safePosition.x;
   player.y = safePosition.y;
   player.rotation = 0;
+}
+
+function handleHazardCollision() {
+  if (gameState !== "playing") {
+    return;
+  }
+
+  pressedKeys.forEach((key) => blockedMovementKeys.add(key));
+  pressedKeys.clear();
+
+  lives = Math.max(0, lives - 1);
+  livesValue.textContent = String(lives);
+  placePlayerAtSafeStart();
   collisionFeedback = true;
   gameStatus.textContent = "HAZARD HIT — POSITION RESET";
   gameContainer.classList.add("has-collision");
+
+  if (lives === 0) {
+    finishGame("game-over", "You ran out of lives.");
+  }
 }
 
 function clamp(value, minimum, maximum) {
@@ -170,6 +191,14 @@ function collectOrbs() {
 
     if (distanceX * distanceX + distanceY * distanceY <= touchDistance * touchDistance) {
       orbs[index] = createOrb(true);
+      score += 10;
+      collectedOrbs += 1;
+      scoreValue.textContent = String(score);
+
+      if (collectedOrbs >= orbsToWin) {
+        finishGame("won", "You collected 10 orbs.");
+        return;
+      }
     }
   }
 }
@@ -313,8 +342,10 @@ function resizeCanvas() {
   player.y = clamp(player.y, player.radius, Math.max(player.radius, canvasHeight - player.radius));
   orbs.forEach(updateOrbPosition);
 
-  if (isPlaying && isPlayerTouchingHazard()) {
-    resetPlayerAfterCollision();
+  if (gameState === "playing" && isPlayerTouchingHazard()) {
+    handleHazardCollision();
+  } else if (gameState === "paused" && isPlayerTouchingHazard()) {
+    placePlayerAtSafeStart();
   }
 }
 
@@ -397,23 +428,33 @@ function drawPlayer() {
 }
 
 function renderFrame(timestamp) {
-  const deltaTime = previousFrameTime === 0
+  const elapsedTime = previousFrameTime === 0
     ? 0
-    : Math.min((timestamp - previousFrameTime) / 1000, 0.05);
+    : Math.max(0, (timestamp - previousFrameTime) / 1000);
+  const deltaTime = Math.min(elapsedTime, 0.05);
   previousFrameTime = timestamp;
 
   context.clearRect(0, 0, canvasWidth, canvasHeight);
-  if (isPlaying) {
-    updatePlayer(deltaTime);
-    hazardAnimationTime += deltaTime;
+  if (gameState === "playing") {
+    timeRemaining = Math.max(0, timeRemaining - elapsedTime);
+    timerValue.textContent = String(Math.ceil(timeRemaining)).padStart(2, "0");
 
-    if (isPlayerTouchingHazard()) {
-      resetPlayerAfterCollision();
+    if (timeRemaining === 0) {
+      finishGame("game-over", "Time ran out.");
     } else {
-      updateOrbs(deltaTime);
-      collectOrbs();
-    }
+      updatePlayer(deltaTime);
+      hazardAnimationTime += deltaTime;
 
+      if (isPlayerTouchingHazard()) {
+        handleHazardCollision();
+      } else {
+        updateOrbs(deltaTime);
+        collectOrbs();
+      }
+    }
+  }
+
+  if (gameState !== "menu") {
     orbs.forEach(drawOrb);
     drawHazard();
     drawPlayer();
@@ -438,8 +479,19 @@ const menuScreen = document.querySelector(".menu-screen");
 const gameContainer = document.querySelector(".game-container");
 const gameHud = document.getElementById("game-hud");
 const gameStatus = document.getElementById("game-status");
+const scoreValue = document.getElementById("score-value");
+const timerValue = document.getElementById("timer-value");
+const livesValue = document.getElementById("lives-value");
+const gameStateOverlay = document.getElementById("game-state-overlay");
+const stateTitle = document.getElementById("state-title");
+const stateMessage = document.getElementById("state-message");
+const resumeButton = document.getElementById("resume-button");
+const pauseButton = document.getElementById("pause-button");
 const playButton = document.getElementById("play-button");
+const restartButton = document.getElementById("restart-button");
 const returnMenuButton = document.getElementById("return-menu-button");
+const overlayRestartButton = document.getElementById("overlay-restart-button");
+const overlayMenuButton = document.getElementById("overlay-menu-button");
 const movementKeys = new Set([
   "w", "a", "s", "d",
   "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"
@@ -456,13 +508,69 @@ function openMenuDialog(title, content, trigger) {
   dialogClose.focus();
 }
 
-function startGameplay() {
+function showGameStateOverlay(state, message) {
+  const stateTitles = {
+    paused: "PAUSED",
+    won: "YOU WIN!",
+    "game-over": "GAME OVER"
+  };
+
+  gameStateOverlay.dataset.state = state;
+  stateTitle.textContent = stateTitles[state];
+  stateMessage.textContent = message;
+  resumeButton.hidden = state !== "paused";
+  if (!gameStateOverlay.open) {
+    gameStateOverlay.showModal();
+  }
+
+  (state === "paused" ? resumeButton : overlayRestartButton).focus();
+}
+
+function finishGame(state, message) {
+  gameState = state;
   pressedKeys.clear();
   blockedMovementKeys.clear();
-  isPlaying = true;
-  const safePosition = getSafePlayerPosition();
-  player.x = safePosition.x;
-  player.y = safePosition.y;
+  showGameStateOverlay(state, message);
+}
+
+function pauseGame() {
+  if (gameState !== "playing") {
+    return;
+  }
+
+  gameState = "paused";
+  pressedKeys.clear();
+  blockedMovementKeys.clear();
+  showGameStateOverlay("paused", "Movement and the countdown are paused.");
+}
+
+function resumeGame() {
+  if (gameState !== "paused") {
+    return;
+  }
+
+  gameState = "playing";
+  gameStateOverlay.close();
+  previousFrameTime = 0;
+  pauseButton.focus();
+}
+
+function startNewGame() {
+  if (gameStateOverlay.open) {
+    gameStateOverlay.close();
+  }
+
+  pressedKeys.clear();
+  blockedMovementKeys.clear();
+  gameState = "playing";
+  score = 0;
+  lives = initialLives;
+  timeRemaining = initialTimeSeconds;
+  collectedOrbs = 0;
+  scoreValue.textContent = String(score);
+  timerValue.textContent = String(initialTimeSeconds);
+  livesValue.textContent = String(lives);
+  placePlayerAtSafeStart();
   player.rotation = 0;
   player.animationTime = 0;
   hazardAnimationTime = 0;
@@ -476,11 +584,15 @@ function startGameplay() {
   previousFrameTime = 0;
   menuScreen.hidden = true;
   gameHud.hidden = false;
-  returnMenuButton.focus();
+  pauseButton.focus();
 }
 
 function returnToMenu() {
-  isPlaying = false;
+  if (gameStateOverlay.open) {
+    gameStateOverlay.close();
+  }
+
+  gameState = "menu";
   pressedKeys.clear();
   blockedMovementKeys.clear();
   collisionFeedback = false;
@@ -490,12 +602,26 @@ function returnToMenu() {
   playButton.focus();
 }
 
-playButton.addEventListener("click", startGameplay);
+playButton.addEventListener("click", startNewGame);
+pauseButton.addEventListener("click", pauseGame);
+resumeButton.addEventListener("click", resumeGame);
+restartButton.addEventListener("click", startNewGame);
+overlayRestartButton.addEventListener("click", startNewGame);
+overlayMenuButton.addEventListener("click", returnToMenu);
 returnMenuButton.addEventListener("click", returnToMenu);
 
 window.addEventListener("keydown", (event) => {
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-  if (!isPlaying) {
+
+  if (key === "p") {
+    if (gameState === "playing") {
+      event.preventDefault();
+      pauseGame();
+    }
+    return;
+  }
+
+  if (gameState !== "playing") {
     return;
   }
 
@@ -540,6 +666,7 @@ document.getElementById("level-select-button").addEventListener("click", (event)
 });
 
 dialogClose.addEventListener("click", () => menuDialog.close());
+gameStateOverlay.addEventListener("cancel", (event) => event.preventDefault());
 menuDialog.addEventListener("click", (event) => {
   if (event.target === menuDialog) {
     menuDialog.close();

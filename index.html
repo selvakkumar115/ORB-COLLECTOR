@@ -24,9 +24,45 @@
         <p><kbd>W</kbd> / <kbd>↑</kbd> UP <span>·</span> <kbd>S</kbd> / <kbd>↓</kbd> DOWN</p>
         <p><kbd>A</kbd> / <kbd>←</kbd> LEFT <span>·</span> <kbd>D</kbd> / <kbd>→</kbd> RIGHT</p>
       </div>
+      <div class="hud-stats" aria-label="Game status">
+        <div class="hud-stat">
+          <span class="hud-stat__label">SCORE</span>
+          <strong id="score-value">0</strong>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-stat__label">TIME</span>
+          <strong><span id="timer-value">60</span><span class="hud-stat__suffix">S</span></strong>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-stat__label">LIVES</span>
+          <strong id="lives-value">3</strong>
+        </div>
+      </div>
       <p class="game-status" id="game-status" role="status">ORB COLLECTION DEMO</p>
-      <button class="return-menu-button" id="return-menu-button" type="button">RETURN TO MENU</button>
+      <div class="game-actions">
+        <button class="game-action-button" id="pause-button" type="button">PAUSE</button>
+        <button class="game-action-button" id="restart-button" type="button">RESTART</button>
+        <button class="game-action-button" id="return-menu-button" type="button">MENU</button>
+      </div>
     </section>
+
+    <dialog
+      class="game-state-overlay"
+      id="game-state-overlay"
+      aria-labelledby="state-title"
+      aria-describedby="state-message"
+    >
+      <div class="game-state-panel">
+        <p class="state-eyebrow">ORB COLLECTOR <span>/</span> SYSTEM STATUS</p>
+        <h2 id="state-title">PAUSED</h2>
+        <p class="state-message" id="state-message">The game is paused.</p>
+        <div class="state-actions">
+          <button class="state-button state-button--primary" id="resume-button" type="button">RESUME</button>
+          <button class="state-button" id="overlay-restart-button" type="button">RESTART</button>
+          <button class="state-button" id="overlay-menu-button" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </dialog>
 
     <section class="menu-screen" aria-labelledby="game-title">
       <header class="menu-header">
@@ -71,7 +107,7 @@
         </div>
         <h2 id="dialog-title"></h2>
         <div class="dialog-content" id="how-to-play-content" hidden>
-          <p class="dialog-description">Move with W, A, S, D or the arrow keys, collect glowing orbs by touching them, and avoid the central hazard. Touching the hazard resets your position. Collected orbs reappear. Return to the menu at any time with the on-screen button or Escape.</p>
+          <p class="dialog-description">Move with W, A, S, D or the arrow keys. Each orb is worth 10 points, and collecting 10 orbs wins the prototype. Avoid the central hazard: each hit removes one of your three lives and resets your position. The 60-second countdown also ends the game. Press P to pause, then use RESUME to continue. Collected orbs reappear.</p>
         </div>
         <div class="dialog-content" id="level-select-content" hidden>
           <div class="level-grid" aria-label="Five level visual previews">

@@ -156,9 +156,51 @@ body {
   color: #58768e;
 }
 
+.hud-stats {
+  position: absolute;
+  top: 1.2rem;
+  left: 50%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(4.5rem, 1fr));
+  gap: 0.45rem;
+  transform: translateX(-50%);
+}
+
+.hud-stat {
+  display: grid;
+  min-width: 4.5rem;
+  justify-items: center;
+  gap: 0.2rem;
+  border: 1px solid rgba(94, 185, 225, 0.2);
+  border-radius: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  background: rgba(5, 12, 23, 0.86);
+}
+
+.hud-stat__label {
+  color: #7f9bb5;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.57rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+
+.hud-stat strong {
+  color: #e6f7ff;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.hud-stat__suffix {
+  margin-left: 0.2rem;
+  color: #7f9bb5;
+  font-size: 0.65rem;
+}
+
 .game-status {
   position: absolute;
-  top: 1.8rem;
+  top: 5.2rem;
   left: 50%;
   margin: 0;
   color: rgba(140, 171, 198, 0.62);
@@ -173,14 +215,20 @@ body {
   text-shadow: 0 0 1rem rgba(255, 65, 111, 0.7);
 }
 
-.return-menu-button {
+.game-actions {
   position: absolute;
   top: 1.4rem;
   right: 1.5rem;
+  display: flex;
+  gap: 0.4rem;
+  pointer-events: none;
+}
+
+.game-action-button {
   min-height: 2.65rem;
   border: 1px solid rgba(90, 190, 226, 0.42);
   border-radius: 0.4rem;
-  padding: 0.65rem 0.95rem;
+  padding: 0.6rem 0.75rem;
   background: rgba(10, 27, 43, 0.86);
   color: #d7edfa;
   cursor: pointer;
@@ -197,13 +245,114 @@ body {
     color 180ms ease;
 }
 
-.return-menu-button:hover,
-.return-menu-button:focus-visible {
+.game-action-button:hover,
+.game-action-button:focus-visible {
   border-color: #57d8ff;
   background: rgba(17, 58, 81, 0.96);
   box-shadow: 0 0 1.2rem rgba(0, 194, 255, 0.16);
   color: #fff;
   outline: none;
+}
+
+.game-state-overlay {
+  width: min(460px, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  border: 1px solid rgba(82, 207, 255, 0.42);
+  border-radius: 0.8rem;
+  padding: clamp(1.5rem, 5vw, 2.5rem);
+  background: linear-gradient(145deg, #0d1b2c, #080d18 72%);
+  box-shadow:
+    0 1.5rem 5rem rgba(0, 0, 0, 0.72),
+    0 0 2.5rem rgba(0, 174, 255, 0.15);
+  color: #e8f4ff;
+  text-align: center;
+}
+
+.game-state-overlay::backdrop {
+  background: rgba(2, 5, 12, 0.74);
+  backdrop-filter: blur(7px);
+}
+
+.state-eyebrow {
+  margin: 0 0 1rem;
+  color: #87a4bf;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+}
+
+.state-eyebrow span {
+  margin: 0 0.25rem;
+  color: #3a5977;
+}
+
+.game-state-panel h2 {
+  margin: 0;
+  color: #63dfff;
+  font-size: clamp(2rem, 8vw, 3.2rem);
+  letter-spacing: 0.1em;
+  text-shadow: 0 0 1.5rem rgba(72, 214, 255, 0.28);
+}
+
+.game-state-overlay[data-state="game-over"] h2 {
+  color: #ff7796;
+  text-shadow: 0 0 1.5rem rgba(255, 65, 111, 0.32);
+}
+
+.game-state-overlay[data-state="won"] h2 {
+  color: #73f5ca;
+  text-shadow: 0 0 1.5rem rgba(74, 245, 190, 0.3);
+}
+
+.state-message {
+  margin: 0.85rem 0 1.75rem;
+  color: #a6bbcf;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.state-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.state-button {
+  min-height: 2.8rem;
+  border: 1px solid rgba(113, 156, 196, 0.26);
+  border-radius: 0.4rem;
+  padding: 0.65rem 0.5rem;
+  background: rgba(11, 22, 38, 0.9);
+  color: #dceaf8;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.63rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.state-button:hover,
+.state-button:focus-visible {
+  border-color: #57d8ff;
+  background: rgba(17, 58, 81, 0.96);
+  color: #fff;
+  outline: none;
+}
+
+.state-button--primary {
+  border-color: rgba(78, 217, 255, 0.7);
+  background: rgba(16, 105, 139, 0.72);
+}
+
+.state-button[hidden] {
+  display: none;
 }
 
 .menu-header {
@@ -584,6 +733,26 @@ h1 span {
   }
 }
 
+@media (min-width: 601px) and (max-width: 850px) {
+  .hud-stats {
+    top: 5.2rem;
+  }
+
+  .game-status {
+    top: 8.8rem;
+  }
+
+  .game-actions {
+    top: auto;
+    right: 1.5rem;
+    bottom: 1.2rem;
+    left: 1.5rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+}
+
 @media (max-width: 600px) {
   body {
     padding: 0.75rem;
@@ -611,23 +780,45 @@ h1 span {
   }
 
   .game-status {
-    top: 6rem;
-    left: 1rem;
-    font-size: 0.56rem;
-    transform: none;
-  }
-
-  .return-menu-button {
-    top: auto;
-    right: auto;
-    bottom: 1rem;
+    top: 8.8rem;
     left: 50%;
-    transform: translateX(-50%);
+    font-size: 0.56rem;
     white-space: nowrap;
   }
 
-  .return-menu-button:active {
-    transform: translate(-50%, 1px);
+  .hud-stats {
+    top: 5.2rem;
+    gap: 0.3rem;
+  }
+
+  .hud-stat {
+    min-width: 4.2rem;
+    padding: 0.45rem 0.55rem;
+  }
+
+  .game-actions {
+    top: auto;
+    right: 1rem;
+    bottom: 1rem;
+    left: 1rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .game-action-button {
+    min-width: 0;
+    padding: 0.55rem 0.2rem;
+    font-size: 0.54rem;
+    letter-spacing: 0.08em;
+  }
+
+  .game-state-overlay {
+    padding: 1.4rem 1rem;
+  }
+
+  .state-actions {
+    grid-template-columns: 1fr;
   }
 
   .eyebrow {
