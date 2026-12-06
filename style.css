@@ -38,6 +38,14 @@ body {
     inset 0 0 3rem rgba(0, 174, 255, 0.035);
 }
 
+.game-container.has-collision {
+  border-color: rgba(255, 78, 118, 0.9);
+  box-shadow:
+    0 2rem 6rem rgba(0, 0, 0, 0.48),
+    0 0 2.5rem rgba(255, 46, 105, 0.24),
+    inset 0 0 3rem rgba(255, 45, 99, 0.1);
+}
+
 #game-canvas {
   position: absolute;
   z-index: 1;
@@ -158,6 +166,11 @@ body {
   font-size: 0.62rem;
   letter-spacing: 0.18em;
   transform: translateX(-50%);
+}
+
+.has-collision .game-status {
+  color: #ff91a7;
+  text-shadow: 0 0 1rem rgba(255, 65, 111, 0.7);
 }
 
 .return-menu-button {

@@ -21,12 +21,45 @@ const orbPalette = [
   { core: "#fff7a6", edge: "#e5aa28", glow: "rgba(255, 198, 55, 0.92)", halo: "rgba(255, 225, 107, 0.52)" }
 ];
 const orbs = [];
+const blockedMovementKeys = new Set();
 const movementSpeed = 280;
 const pressedKeys = new Set();
 let isPlaying = false;
+let collisionFeedback = false;
 let canvasWidth = 0;
 let canvasHeight = 0;
 let previousFrameTime = 0;
+let hazardAnimationTime = 0;
+
+function getHazardRadius() {
+  return Math.max(40, Math.min(canvasWidth, canvasHeight) * 0.12);
+}
+
+function getSafePlayerPosition() {
+  const safeDistance = getHazardRadius() + player.radius + 32;
+  return {
+    x: canvasWidth / 2,
+    y: clamp(canvasHeight * 0.82, safeDistance, Math.max(safeDistance, canvasHeight - player.radius))
+  };
+}
+
+function isPlayerTouchingHazard() {
+  const distanceFromCenter = Math.hypot(player.x - canvasWidth / 2, player.y - canvasHeight / 2);
+  return distanceFromCenter <= player.radius + getHazardRadius();
+}
+
+function resetPlayerAfterCollision() {
+  pressedKeys.forEach((key) => blockedMovementKeys.add(key));
+  pressedKeys.clear();
+
+  const safePosition = getSafePlayerPosition();
+  player.x = safePosition.x;
+  player.y = safePosition.y;
+  player.rotation = 0;
+  collisionFeedback = true;
+  gameStatus.textContent = "HAZARD HIT — POSITION RESET";
+  gameContainer.classList.add("has-collision");
+}
 
 function clamp(value, minimum, maximum) {
   return Math.min(Math.max(value, minimum), maximum);
@@ -40,8 +73,33 @@ function updateOrbPosition(orb) {
   const orbitRadius = Math.min(canvasWidth, canvasHeight) * orb.orbitRatio;
   const marginX = orb.radius + orbitRadius;
   const marginY = orb.radius + orbitRadius * orb.orbitVerticalScale;
-  const centerX = clamp(orb.anchorX * canvasWidth, marginX, Math.max(marginX, canvasWidth - marginX));
-  const centerY = clamp(orb.anchorY * canvasHeight, marginY, Math.max(marginY, canvasHeight - marginY));
+  const minimumX = marginX;
+  const maximumX = Math.max(marginX, canvasWidth - marginX);
+  const minimumY = marginY;
+  const maximumY = Math.max(marginY, canvasHeight - marginY);
+  let centerX = clamp(orb.anchorX * canvasWidth, minimumX, maximumX);
+  let centerY = clamp(orb.anchorY * canvasHeight, minimumY, maximumY);
+  const hazardX = canvasWidth / 2;
+  const hazardY = canvasHeight / 2;
+  const minimumHazardDistance = getHazardRadius() + player.radius + orb.radius + orbitRadius + 6;
+  let offsetX = centerX - hazardX;
+  let offsetY = centerY - hazardY;
+
+  if (Math.hypot(offsetX, offsetY) < minimumHazardDistance) {
+    const startAngle = Math.hypot(offsetX, offsetY) > 0 ? Math.atan2(offsetY, offsetX) : orb.angle;
+    for (let index = 0; index < 16; index += 1) {
+      const angle = startAngle + (index / 16) * Math.PI * 2;
+      const candidateX = clamp(hazardX + Math.cos(angle) * minimumHazardDistance, minimumX, maximumX);
+      const candidateY = clamp(hazardY + Math.sin(angle) * minimumHazardDistance, minimumY, maximumY);
+      offsetX = candidateX - hazardX;
+      offsetY = candidateY - hazardY;
+      centerX = candidateX;
+      centerY = candidateY;
+      if (Math.hypot(offsetX, offsetY) >= minimumHazardDistance) {
+        break;
+      }
+    }
+  }
 
   orb.anchorX = centerX / canvasWidth;
   orb.anchorY = centerY / canvasHeight;
@@ -154,6 +212,93 @@ function drawOrb(orb) {
   context.restore();
 }
 
+function drawHazard() {
+  const centerX = canvasWidth / 2;
+  const centerY = canvasHeight / 2;
+  const radius = getHazardRadius();
+  const rotation = hazardAnimationTime * 0.55;
+
+  context.save();
+  context.translate(centerX, centerY);
+
+  const aura = context.createRadialGradient(0, 0, radius * 0.2, 0, 0, radius * 1.5);
+  aura.addColorStop(0, "rgba(255, 31, 98, 0.22)");
+  aura.addColorStop(0.65, "rgba(170, 24, 91, 0.08)");
+  aura.addColorStop(1, "rgba(150, 18, 83, 0)");
+  context.fillStyle = aura;
+  context.beginPath();
+  context.arc(0, 0, radius * 1.5, 0, Math.PI * 2);
+  context.fill();
+
+  context.rotate(rotation);
+  context.shadowColor = "#ff2e75";
+  context.shadowBlur = 26;
+  context.beginPath();
+  context.arc(0, 0, radius * 0.88, 0, Math.PI * 2);
+  context.setLineDash([8, 7]);
+  context.lineWidth = 2;
+  context.strokeStyle = "rgba(255, 83, 135, 0.8)";
+  context.stroke();
+  context.setLineDash([]);
+
+  for (let index = 0; index < 8; index += 1) {
+    const angle = (index / 8) * Math.PI * 2;
+    const innerRadius = radius * 0.48;
+    const outerRadius = radius * (index % 2 === 0 ? 1 : 0.88);
+
+    context.beginPath();
+    context.moveTo(Math.cos(angle) * innerRadius, Math.sin(angle) * innerRadius);
+    context.lineTo(Math.cos(angle - 0.16) * outerRadius, Math.sin(angle - 0.16) * outerRadius);
+    context.lineTo(Math.cos(angle + 0.16) * outerRadius, Math.sin(angle + 0.16) * outerRadius);
+    context.closePath();
+    context.fillStyle = index % 2 === 0 ? "#ff437e" : "#b72b78";
+    context.fill();
+    context.strokeStyle = "#ff9ab7";
+    context.lineWidth = 1;
+    context.stroke();
+  }
+
+  const coreRadius = radius * 0.48;
+  const core = context.createRadialGradient(-coreRadius * 0.3, -coreRadius * 0.35, 1, 0, 0, coreRadius);
+  core.addColorStop(0, "#ffd2df");
+  core.addColorStop(0.35, "#ff4f86");
+  core.addColorStop(1, "#64164e");
+  context.beginPath();
+  context.arc(0, 0, coreRadius, 0, Math.PI * 2);
+  context.fillStyle = core;
+  context.fill();
+  context.lineWidth = 2;
+  context.strokeStyle = "#ffb0c6";
+  context.stroke();
+
+  context.rotate(-rotation * 2.4);
+  context.beginPath();
+  context.arc(0, 0, radius * 0.3, 0, Math.PI * 2);
+  context.setLineDash([3, 5]);
+  context.lineWidth = 2;
+  context.strokeStyle = "rgba(255, 225, 236, 0.9)";
+  context.stroke();
+  context.setLineDash([]);
+  context.restore();
+}
+
+function drawCollisionFeedback() {
+  if (!collisionFeedback) {
+    return;
+  }
+
+  context.save();
+  context.translate(player.x, player.y);
+  context.shadowColor = "#ff416f";
+  context.shadowBlur = 20;
+  context.beginPath();
+  context.arc(0, 0, player.radius + 9, 0, Math.PI * 2);
+  context.lineWidth = 2;
+  context.strokeStyle = "rgba(255, 78, 118, 0.95)";
+  context.stroke();
+  context.restore();
+}
+
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
   const pixelRatio = window.devicePixelRatio || 1;
@@ -167,6 +312,10 @@ function resizeCanvas() {
   player.x = clamp(player.x, player.radius, Math.max(player.radius, canvasWidth - player.radius));
   player.y = clamp(player.y, player.radius, Math.max(player.radius, canvasHeight - player.radius));
   orbs.forEach(updateOrbPosition);
+
+  if (isPlaying && isPlayerTouchingHazard()) {
+    resetPlayerAfterCollision();
+  }
 }
 
 function updatePlayer(deltaTime) {
@@ -256,10 +405,19 @@ function renderFrame(timestamp) {
   context.clearRect(0, 0, canvasWidth, canvasHeight);
   if (isPlaying) {
     updatePlayer(deltaTime);
-    updateOrbs(deltaTime);
-    collectOrbs();
+    hazardAnimationTime += deltaTime;
+
+    if (isPlayerTouchingHazard()) {
+      resetPlayerAfterCollision();
+    } else {
+      updateOrbs(deltaTime);
+      collectOrbs();
+    }
+
     orbs.forEach(drawOrb);
+    drawHazard();
     drawPlayer();
+    drawCollisionFeedback();
   }
 
   window.requestAnimationFrame(renderFrame);
@@ -277,7 +435,9 @@ const dialogClose = document.getElementById("dialog-close");
 const soundToggle = document.getElementById("sound-toggle");
 const soundSetting = document.getElementById("sound-setting");
 const menuScreen = document.querySelector(".menu-screen");
+const gameContainer = document.querySelector(".game-container");
 const gameHud = document.getElementById("game-hud");
+const gameStatus = document.getElementById("game-status");
 const playButton = document.getElementById("play-button");
 const returnMenuButton = document.getElementById("return-menu-button");
 const movementKeys = new Set([
@@ -298,11 +458,17 @@ function openMenuDialog(title, content, trigger) {
 
 function startGameplay() {
   pressedKeys.clear();
+  blockedMovementKeys.clear();
   isPlaying = true;
-  player.x = canvasWidth / 2;
-  player.y = canvasHeight / 2;
+  const safePosition = getSafePlayerPosition();
+  player.x = safePosition.x;
+  player.y = safePosition.y;
   player.rotation = 0;
   player.animationTime = 0;
+  hazardAnimationTime = 0;
+  collisionFeedback = false;
+  gameStatus.textContent = "ORB COLLECTION DEMO";
+  gameContainer.classList.remove("has-collision");
   orbs.length = 0;
   for (let index = 0; index < orbCount; index += 1) {
     orbs.push(createOrb(true));
@@ -316,6 +482,9 @@ function startGameplay() {
 function returnToMenu() {
   isPlaying = false;
   pressedKeys.clear();
+  blockedMovementKeys.clear();
+  collisionFeedback = false;
+  gameContainer.classList.remove("has-collision");
   menuScreen.hidden = false;
   gameHud.hidden = true;
   playButton.focus();
@@ -338,6 +507,15 @@ window.addEventListener("keydown", (event) => {
 
   if (movementKeys.has(key)) {
     event.preventDefault();
+    if (blockedMovementKeys.has(key)) {
+      return;
+    }
+
+    if (collisionFeedback) {
+      collisionFeedback = false;
+      gameStatus.textContent = "ORB COLLECTION DEMO";
+      gameContainer.classList.remove("has-collision");
+    }
     pressedKeys.add(key);
   }
 });
@@ -345,9 +523,13 @@ window.addEventListener("keydown", (event) => {
 window.addEventListener("keyup", (event) => {
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   pressedKeys.delete(key);
+  blockedMovementKeys.delete(key);
 });
 
-window.addEventListener("blur", () => pressedKeys.clear());
+window.addEventListener("blur", () => {
+  pressedKeys.clear();
+  blockedMovementKeys.clear();
+});
 
 document.getElementById("how-to-play-button").addEventListener("click", (event) => {
   openMenuDialog("HOW TO PLAY", howToPlayContent, event.currentTarget);
