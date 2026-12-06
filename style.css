@@ -304,7 +304,13 @@ body {
 
 .game-state-overlay[data-state="won"] h2 {
   color: #73f5ca;
+  font-size: clamp(1.5rem, 5vw, 2.1rem);
+  letter-spacing: 0.07em;
   text-shadow: 0 0 1.5rem rgba(74, 245, 190, 0.3);
+}
+
+.game-state-overlay[data-state="game-over"] .state-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .state-message {
@@ -353,6 +359,80 @@ body {
 
 .state-button[hidden] {
   display: none;
+}
+
+.state-button:disabled {
+  border-color: rgba(113, 156, 196, 0.15);
+  background: rgba(11, 22, 38, 0.55);
+  color: #74879a;
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.state-button:disabled:hover,
+.state-button:disabled:focus-visible {
+  border-color: rgba(113, 156, 196, 0.15);
+  background: rgba(11, 22, 38, 0.55);
+  color: #74879a;
+  box-shadow: none;
+}
+
+.level-intro-dialog {
+  width: min(590px, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  border: 1px solid rgba(82, 207, 255, 0.42);
+  border-radius: 0.8rem;
+  padding: clamp(1.5rem, 5vw, 2.5rem);
+  background: linear-gradient(145deg, #0d1b2c, #080d18 72%);
+  box-shadow:
+    0 1.5rem 5rem rgba(0, 0, 0, 0.72),
+    0 0 2.5rem rgba(0, 174, 255, 0.15);
+  color: #e8f4ff;
+}
+
+.level-intro-dialog::backdrop {
+  background: rgba(2, 5, 12, 0.74);
+  backdrop-filter: blur(7px);
+}
+
+.level-intro-panel h2 {
+  margin: 0;
+  color: #57d8ff;
+  font-size: clamp(1.8rem, 6vw, 2.6rem);
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 1.5rem rgba(72, 214, 255, 0.28);
+}
+
+.level-intro-objective {
+  margin: 1.1rem 0;
+  color: #73f5ca;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.level-intro-instructions {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding-left: 1.2rem;
+  color: #a6bbcf;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.level-intro-instructions li::marker {
+  color: #57d8ff;
+}
+
+.level-intro-actions {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 0.65rem;
+  margin-top: 1.65rem;
 }
 
 .menu-header {
@@ -818,6 +898,10 @@ h1 span {
   }
 
   .state-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .level-intro-actions {
     grid-template-columns: 1fr;
   }
 

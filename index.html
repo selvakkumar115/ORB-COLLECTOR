@@ -38,7 +38,7 @@
           <strong id="lives-value">3</strong>
         </div>
       </div>
-      <p class="game-status" id="game-status" role="status">ORB COLLECTION DEMO</p>
+      <p class="game-status" id="game-status" role="status">LEVEL 1 / ORB TRAINING</p>
       <div class="game-actions">
         <button class="game-action-button" id="pause-button" type="button">PAUSE</button>
         <button class="game-action-button" id="restart-button" type="button">RESTART</button>
@@ -59,7 +59,26 @@
         <div class="state-actions">
           <button class="state-button state-button--primary" id="resume-button" type="button">RESUME</button>
           <button class="state-button" id="overlay-restart-button" type="button">RESTART</button>
+          <button class="state-button" id="next-level-button" type="button" disabled hidden>NEXT LEVEL</button>
           <button class="state-button" id="overlay-menu-button" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="level-intro-dialog" id="level-intro-dialog" aria-labelledby="level-intro-title">
+      <div class="level-intro-panel">
+        <p class="state-eyebrow">LEVEL 01 <span>/</span> TRAINING SIMULATION</p>
+        <h2 id="level-intro-title">ORB TRAINING</h2>
+        <p class="level-intro-objective">OBJECTIVE: COLLECT 10 ORBS</p>
+        <ul class="level-intro-instructions">
+          <li>Move with W, A, S, D or the arrow keys.</li>
+          <li>Collect the single orbiting orb; a new target appears after each collection.</li>
+          <li>Avoid the central hazard and the static barriers. Hazard hits cost one life.</li>
+          <li>You have 60 seconds. Press P to pause; resume with the on-screen button.</li>
+        </ul>
+        <div class="level-intro-actions">
+          <button class="state-button state-button--primary" id="begin-level-button" type="button">START TRAINING</button>
+          <button class="state-button" id="intro-menu-button" type="button">MAIN MENU</button>
         </div>
       </div>
     </dialog>
@@ -107,11 +126,11 @@
         </div>
         <h2 id="dialog-title"></h2>
         <div class="dialog-content" id="how-to-play-content" hidden>
-          <p class="dialog-description">Move with W, A, S, D or the arrow keys. Each orb is worth 10 points, and collecting 10 orbs wins the prototype. Avoid the central hazard: each hit removes one of your three lives and resets your position. The 60-second countdown also ends the game. Press P to pause, then use RESUME to continue. Collected orbs reappear.</p>
+          <p class="dialog-description">Move with W, A, S, D or the arrow keys. In Orb Training, collect 10 orbs one at a time to complete the level; each orb is worth 10 points. Avoid the central hazard and static barriers. Hazard hits cost one of your three lives and reset your position. The 60-second countdown also ends the game. Press P to pause, then use RESUME to continue.</p>
         </div>
         <div class="dialog-content" id="level-select-content" hidden>
           <div class="level-grid" aria-label="Five level visual previews">
-            <article class="level-card"><span class="level-number">01</span><h3>NEON GENESIS</h3><span class="level-label">PREVIEW</span></article>
+            <article class="level-card"><span class="level-number">01</span><h3>ORB TRAINING</h3><span class="level-label">AVAILABLE</span></article>
             <article class="level-card"><span class="level-number">02</span><h3>CYBER DRIFT</h3><span class="level-label">PREVIEW</span></article>
             <article class="level-card"><span class="level-number">03</span><h3>VOID RUNNER</h3><span class="level-label">PREVIEW</span></article>
             <article class="level-card"><span class="level-number">04</span><h3>STARFALL</h3><span class="level-label">PREVIEW</span></article>

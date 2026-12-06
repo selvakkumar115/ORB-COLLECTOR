@@ -12,7 +12,7 @@ const player = {
   rotation: 0,
   animationTime: 0
 };
-const orbCount = 6;
+const orbCount = 1;
 const initialLives = 3;
 const initialTimeSeconds = 60;
 const orbsToWin = 10;
@@ -90,6 +90,47 @@ function randomBetween(minimum, maximum) {
   return minimum + Math.random() * (maximum - minimum);
 }
 
+function getStaticObstacles() {
+  const size = Math.min(canvasWidth, canvasHeight);
+  const width = clamp(size * 0.075, 26, 56);
+  const height = clamp(size * 0.055, 20, 40);
+  const positions = [
+    { x: 0.23, y: 0.3 },
+    { x: 0.77, y: 0.3 },
+    { x: 0.23, y: 0.7 },
+    { x: 0.77, y: 0.7 }
+  ];
+
+  return positions.map((position) => ({
+    x: canvasWidth * position.x - width / 2,
+    y: canvasHeight * position.y - height / 2,
+    width,
+    height
+  }));
+}
+
+function distanceFromPointToObstacle(x, y, obstacle) {
+  const nearestX = clamp(x, obstacle.x, obstacle.x + obstacle.width);
+  const nearestY = clamp(y, obstacle.y, obstacle.y + obstacle.height);
+  return Math.hypot(x - nearestX, y - nearestY);
+}
+
+function isPlayerCollidingWithObstacle(x, y) {
+  return getStaticObstacles().some(
+    (obstacle) => distanceFromPointToObstacle(x, y, obstacle) < player.radius
+  );
+}
+
+function isOrbPathClearOfObstacles(orb) {
+  const anchorX = orb.anchorX * canvasWidth;
+  const anchorY = orb.anchorY * canvasHeight;
+  const orbitRadius = Math.min(canvasWidth, canvasHeight) * orb.orbitRatio;
+
+  return getStaticObstacles().every(
+    (obstacle) => distanceFromPointToObstacle(anchorX, anchorY, obstacle) > player.radius + orb.radius + orbitRadius + 6
+  );
+}
+
 function updateOrbPosition(orb) {
   const orbitRadius = Math.min(canvasWidth, canvasHeight) * orb.orbitRatio;
   const marginX = orb.radius + orbitRadius;
@@ -161,6 +202,18 @@ function createOrb(avoidNearby) {
         Math.hypot(otherOrb.x - orb.x, otherOrb.y - orb.y) - otherOrb.radius - orb.radius
       );
     }
+    for (const obstacle of getStaticObstacles()) {
+      const anchorX = orb.anchorX * canvasWidth;
+      const anchorY = orb.anchorY * canvasHeight;
+      clearance = Math.min(
+        clearance,
+        distanceFromPointToObstacle(anchorX, anchorY, obstacle)
+          - player.radius
+          - orbitRadius
+          - orb.radius
+          - 6
+      );
+    }
 
     if (clearance > bestClearance) {
       bestOrb = orb;
@@ -196,7 +249,7 @@ function collectOrbs() {
       scoreValue.textContent = String(score);
 
       if (collectedOrbs >= orbsToWin) {
-        finishGame("won", "You collected 10 orbs.");
+        finishGame("won", "Orb Training complete. The next level will be available later.");
         return;
       }
     }
@@ -239,6 +292,37 @@ function drawOrb(orb) {
   context.strokeStyle = orb.palette.halo;
   context.stroke();
   context.restore();
+}
+
+function drawStaticObstacles() {
+  for (const obstacle of getStaticObstacles()) {
+    const fill = context.createLinearGradient(
+      obstacle.x,
+      obstacle.y,
+      obstacle.x + obstacle.width,
+      obstacle.y + obstacle.height
+    );
+    fill.addColorStop(0, "rgba(28, 72, 103, 0.96)");
+    fill.addColorStop(1, "rgba(9, 22, 38, 0.98)");
+
+    context.save();
+    context.shadowColor = "rgba(44, 196, 238, 0.4)";
+    context.shadowBlur = 12;
+    context.fillStyle = fill;
+    context.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+    context.shadowBlur = 0;
+    context.lineWidth = 1.5;
+    context.strokeStyle = "rgba(89, 220, 255, 0.78)";
+    context.strokeRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+    context.fillStyle = "rgba(106, 230, 255, 0.45)";
+    context.fillRect(
+      obstacle.x + obstacle.width * 0.18,
+      obstacle.y + obstacle.height * 0.42,
+      obstacle.width * 0.64,
+      Math.max(2, obstacle.height * 0.08)
+    );
+    context.restore();
+  }
 }
 
 function drawHazard() {
@@ -341,10 +425,22 @@ function resizeCanvas() {
   player.x = clamp(player.x, player.radius, Math.max(player.radius, canvasWidth - player.radius));
   player.y = clamp(player.y, player.radius, Math.max(player.radius, canvasHeight - player.radius));
   orbs.forEach(updateOrbPosition);
+  for (let index = 0; index < orbs.length; index += 1) {
+    if (!isOrbPathClearOfObstacles(orbs[index])) {
+      orbs[index] = createOrb(true);
+    }
+  }
 
-  if (gameState === "playing" && isPlayerTouchingHazard()) {
-    handleHazardCollision();
-  } else if (gameState === "paused" && isPlayerTouchingHazard()) {
+  if (gameState === "playing") {
+    if (isPlayerTouchingHazard()) {
+      handleHazardCollision();
+    } else if (isPlayerCollidingWithObstacle(player.x, player.y)) {
+      placePlayerAtSafeStart();
+    }
+  } else if (
+    gameState === "paused"
+    && (isPlayerTouchingHazard() || isPlayerCollidingWithObstacle(player.x, player.y))
+  ) {
     placePlayerAtSafeStart();
   }
 }
@@ -365,8 +461,23 @@ function updatePlayer(deltaTime) {
       Math.cos(targetRotation - player.rotation)
     );
 
-    player.x += directionX * movementSpeed * deltaTime;
-    player.y += directionY * movementSpeed * deltaTime;
+    const nextX = clamp(
+      player.x + directionX * movementSpeed * deltaTime,
+      player.radius,
+      Math.max(player.radius, canvasWidth - player.radius)
+    );
+    const nextY = clamp(
+      player.y + directionY * movementSpeed * deltaTime,
+      player.radius,
+      Math.max(player.radius, canvasHeight - player.radius)
+    );
+
+    if (!isPlayerCollidingWithObstacle(nextX, player.y)) {
+      player.x = nextX;
+    }
+    if (!isPlayerCollidingWithObstacle(player.x, nextY)) {
+      player.y = nextY;
+    }
     player.rotation += rotationDifference * Math.min(1, deltaTime * 12);
   }
 
@@ -455,6 +566,7 @@ function renderFrame(timestamp) {
   }
 
   if (gameState !== "menu") {
+    drawStaticObstacles();
     orbs.forEach(drawOrb);
     drawHazard();
     drawPlayer();
@@ -483,6 +595,7 @@ const scoreValue = document.getElementById("score-value");
 const timerValue = document.getElementById("timer-value");
 const livesValue = document.getElementById("lives-value");
 const gameStateOverlay = document.getElementById("game-state-overlay");
+const levelIntroDialog = document.getElementById("level-intro-dialog");
 const stateTitle = document.getElementById("state-title");
 const stateMessage = document.getElementById("state-message");
 const resumeButton = document.getElementById("resume-button");
@@ -492,6 +605,9 @@ const restartButton = document.getElementById("restart-button");
 const returnMenuButton = document.getElementById("return-menu-button");
 const overlayRestartButton = document.getElementById("overlay-restart-button");
 const overlayMenuButton = document.getElementById("overlay-menu-button");
+const nextLevelButton = document.getElementById("next-level-button");
+const beginLevelButton = document.getElementById("begin-level-button");
+const introMenuButton = document.getElementById("intro-menu-button");
 const movementKeys = new Set([
   "w", "a", "s", "d",
   "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"
@@ -511,7 +627,7 @@ function openMenuDialog(title, content, trigger) {
 function showGameStateOverlay(state, message) {
   const stateTitles = {
     paused: "PAUSED",
-    won: "YOU WIN!",
+    won: "LEVEL 1 COMPLETE!",
     "game-over": "GAME OVER"
   };
 
@@ -519,6 +635,7 @@ function showGameStateOverlay(state, message) {
   stateTitle.textContent = stateTitles[state];
   stateMessage.textContent = message;
   resumeButton.hidden = state !== "paused";
+  nextLevelButton.hidden = state !== "won";
   if (!gameStateOverlay.open) {
     gameStateOverlay.showModal();
   }
@@ -559,6 +676,9 @@ function startNewGame() {
   if (gameStateOverlay.open) {
     gameStateOverlay.close();
   }
+  if (levelIntroDialog.open) {
+    levelIntroDialog.close();
+  }
 
   pressedKeys.clear();
   blockedMovementKeys.clear();
@@ -575,7 +695,7 @@ function startNewGame() {
   player.animationTime = 0;
   hazardAnimationTime = 0;
   collisionFeedback = false;
-  gameStatus.textContent = "ORB COLLECTION DEMO";
+  gameStatus.textContent = "LEVEL 1 / ORB TRAINING";
   gameContainer.classList.remove("has-collision");
   orbs.length = 0;
   for (let index = 0; index < orbCount; index += 1) {
@@ -587,9 +707,18 @@ function startNewGame() {
   pauseButton.focus();
 }
 
+function showLevelIntro() {
+  gameState = "intro";
+  levelIntroDialog.showModal();
+  beginLevelButton.focus();
+}
+
 function returnToMenu() {
   if (gameStateOverlay.open) {
     gameStateOverlay.close();
+  }
+  if (levelIntroDialog.open) {
+    levelIntroDialog.close();
   }
 
   gameState = "menu";
@@ -602,7 +731,9 @@ function returnToMenu() {
   playButton.focus();
 }
 
-playButton.addEventListener("click", startNewGame);
+playButton.addEventListener("click", showLevelIntro);
+beginLevelButton.addEventListener("click", startNewGame);
+introMenuButton.addEventListener("click", returnToMenu);
 pauseButton.addEventListener("click", pauseGame);
 resumeButton.addEventListener("click", resumeGame);
 restartButton.addEventListener("click", startNewGame);
@@ -639,7 +770,7 @@ window.addEventListener("keydown", (event) => {
 
     if (collisionFeedback) {
       collisionFeedback = false;
-      gameStatus.textContent = "ORB COLLECTION DEMO";
+      gameStatus.textContent = "LEVEL 1 / ORB TRAINING";
       gameContainer.classList.remove("has-collision");
     }
     pressedKeys.add(key);
@@ -667,6 +798,10 @@ document.getElementById("level-select-button").addEventListener("click", (event)
 
 dialogClose.addEventListener("click", () => menuDialog.close());
 gameStateOverlay.addEventListener("cancel", (event) => event.preventDefault());
+levelIntroDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  returnToMenu();
+});
 menuDialog.addEventListener("click", (event) => {
   if (event.target === menuDialog) {
     menuDialog.close();
