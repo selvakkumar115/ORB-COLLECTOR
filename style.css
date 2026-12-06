@@ -739,6 +739,10 @@ h1 span {
 
 .level-card {
   position: relative;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
   min-height: 7rem;
   overflow: hidden;
   border: 1px solid rgba(90, 144, 187, 0.23);
@@ -747,6 +751,36 @@ h1 span {
   background:
     linear-gradient(135deg, rgba(22, 56, 83, 0.52), rgba(10, 19, 32, 0.92)),
     #0d1929;
+  color: #e8f4ff;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition: border-color 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
+}
+
+.level-card:not(:disabled):hover,
+.level-card:focus-visible {
+  border-color: rgba(87, 216, 255, 0.75);
+  box-shadow: 0 0 1.2rem rgba(0, 194, 255, 0.16);
+  outline: none;
+}
+
+.level-card:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.level-card[data-status="completed"] {
+  border-color: rgba(115, 245, 202, 0.48);
+}
+
+.level-card[data-status="unlocked"] .level-label {
+  color: #59d9ff;
+}
+
+.level-card[data-status="coming-soon"] .level-label,
+.level-card[data-status="completed"] .level-label {
+  color: #73f5ca;
 }
 
 .level-card::after {
@@ -768,9 +802,11 @@ h1 span {
   letter-spacing: 0.12em;
 }
 
-.level-card h3 {
+.level-card-title {
+  display: block;
   margin: 0.65rem 0 0.85rem;
   font-size: 0.82rem;
+  font-weight: 750;
   letter-spacing: 0.08em;
 }
 
@@ -784,6 +820,11 @@ h1 span {
 .preview-note {
   margin-top: 1rem;
   font-size: 0.82rem;
+}
+
+.level-select-back {
+  width: 100%;
+  margin-top: 0.85rem;
 }
 
 @keyframes grid-drift {
@@ -950,7 +991,7 @@ h1 span {
     padding: 0.75rem;
   }
 
-  .level-card h3 {
+  .level-card-title {
     font-size: 0.72rem;
   }
 }

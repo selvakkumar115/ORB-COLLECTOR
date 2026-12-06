@@ -61,8 +61,16 @@ const dualOrbPaths = [
   { orbitRatio: 0.045, verticalScale: 0.72, angle: 0, angularSpeed: 0.78 },
   { orbitRatio: 0.075, verticalScale: 1.08, angle: Math.PI * 0.65, angularSpeed: -0.98 }
 ];
+const levelProgressionRules = [
+  { id: 1, unlockAfter: null, playable: true },
+  { id: 2, unlockAfter: 1, playable: true },
+  { id: 3, unlockAfter: 2, playable: false },
+  { id: 4, unlockAfter: 3, playable: false },
+  { id: 5, unlockAfter: 4, playable: false }
+];
 const orbs = [];
 const movingHazards = [];
+const completedLevels = new Set();
 const blockedMovementKeys = new Set();
 const movementSpeed = 280;
 const pressedKeys = new Set();
@@ -77,6 +85,7 @@ let score = 0;
 let lives = initialLives;
 let timeRemaining = initialTimeSeconds;
 let collectedOrbs = 0;
+let resetRunOnIntroStart = true;
 
 function getLevelConfig() {
   return levelConfigs[currentLevel];
@@ -84,6 +93,43 @@ function getLevelConfig() {
 
 function getLevelStatusText() {
   return `LEVEL 0${currentLevel} / ${getLevelConfig().name}`;
+}
+
+function isLevelUnlocked(level) {
+  const rule = levelProgressionRules.find((candidate) => candidate.id === level);
+  return Boolean(rule && (
+    rule.unlockAfter === null || completedLevels.has(rule.unlockAfter)
+  ));
+}
+
+function renderLevelSelect() {
+  levelProgressionRules.forEach((rule) => {
+    const levelCard = document.getElementById(`level-card-${rule.id}`);
+    const levelStatus = document.getElementById(`level-status-${rule.id}`);
+    const isCompleted = completedLevels.has(rule.id);
+    const isUnlocked = isLevelUnlocked(rule.id);
+    let status;
+    let statusKey;
+
+    if (isCompleted) {
+      status = "COMPLETED";
+      statusKey = "completed";
+    } else if (!isUnlocked) {
+      status = `LOCKED · COMPLETE LEVEL ${rule.unlockAfter}`;
+      statusKey = "locked";
+    } else if (!rule.playable) {
+      status = "UNLOCKED · COMING SOON";
+      statusKey = "coming-soon";
+    } else {
+      status = "UNLOCKED";
+      statusKey = "unlocked";
+    }
+
+    levelCard.disabled = !rule.playable || !isUnlocked;
+    levelCard.dataset.status = statusKey;
+    levelCard.setAttribute("aria-label", `Level ${rule.id}: ${status}`);
+    levelStatus.textContent = status;
+  });
 }
 
 function getHazardRadius() {
@@ -751,6 +797,10 @@ const levelIntroInstructionItems = [
   document.getElementById("level-intro-instruction-3"),
   document.getElementById("level-intro-instruction-4")
 ];
+const levelSelectBackButton = document.getElementById("level-select-back-button");
+const levelCardButtons = levelProgressionRules.map(
+  (rule) => document.getElementById(`level-card-${rule.id}`)
+);
 const movementKeys = new Set([
   "w", "a", "s", "d",
   "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"
@@ -790,6 +840,10 @@ function showGameStateOverlay(state, message) {
 
 function finishGame(state, message) {
   gameState = state;
+  if (state === "won") {
+    completedLevels.add(currentLevel);
+    renderLevelSelect();
+  }
   pressedKeys.clear();
   blockedMovementKeys.clear();
   showGameStateOverlay(state, message);
@@ -861,11 +915,13 @@ function startNewGame() {
 }
 
 function startCurrentLevel() {
-  startLevel(currentLevel, currentLevel === 1);
+  startLevel(currentLevel, resetRunOnIntroStart);
+  resetRunOnIntroStart = true;
 }
 
-function showLevelIntro(level) {
+function showLevelIntro(level, resetRun) {
   currentLevel = level;
+  resetRunOnIntroStart = resetRun;
   const config = getLevelConfig();
 
   levelIntroEyebrow.textContent = config.eyebrow;
@@ -887,7 +943,18 @@ function showNextLevelIntro() {
   if (gameState !== "won" || currentLevel !== 1) {
     return;
   }
-  showLevelIntro(2);
+  showLevelIntro(2, false);
+}
+
+function selectLevel(level) {
+  const rule = levelProgressionRules.find((candidate) => candidate.id === level);
+  if (!rule || !rule.playable || !isLevelUnlocked(level)) {
+    return;
+  }
+
+  lastDialogTrigger = null;
+  menuDialog.close();
+  showLevelIntro(level, true);
 }
 
 function returnToMenu() {
@@ -908,9 +975,13 @@ function returnToMenu() {
   playButton.focus();
 }
 
-playButton.addEventListener("click", () => showLevelIntro(1));
+playButton.addEventListener("click", () => showLevelIntro(1, true));
 beginLevelButton.addEventListener("click", startCurrentLevel);
 nextLevelButton.addEventListener("click", showNextLevelIntro);
+levelSelectBackButton.addEventListener("click", () => menuDialog.close());
+levelCardButtons.forEach((levelCard, index) => {
+  levelCard.addEventListener("click", () => selectLevel(index + 1));
+});
 introMenuButton.addEventListener("click", returnToMenu);
 pauseButton.addEventListener("click", pauseGame);
 resumeButton.addEventListener("click", resumeGame);
@@ -971,6 +1042,7 @@ document.getElementById("how-to-play-button").addEventListener("click", (event) 
 });
 
 document.getElementById("level-select-button").addEventListener("click", (event) => {
+  renderLevelSelect();
   openMenuDialog("LEVEL SELECT", levelSelectContent, event.currentTarget);
 });
 
@@ -998,4 +1070,5 @@ soundToggle.addEventListener("click", () => {
   soundSetting.textContent = isSoundOn ? "ON" : "OFF";
 });
 
+renderLevelSelect();
 window.requestAnimationFrame(renderFrame);
