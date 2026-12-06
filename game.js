@@ -12,8 +12,41 @@ const player = {
   rotation: 0,
   animationTime: 0
 };
-const initialLives = 3;
-const initialTimeSeconds = 60;
+const difficultyConfigs = {
+  easy: {
+    label: "EASY",
+    movementSpeed: 330,
+    orbSpeedMultiplier: 0.75,
+    hazardSpeedMultiplier: 0.75,
+    centralHazardScale: 0.88,
+    movingHazardScale: 0.9,
+    timeSeconds: 75,
+    lives: 4,
+    description: "75 seconds · 4 lives · faster movement, slower orbs, and slower, smaller hazards."
+  },
+  normal: {
+    label: "NORMAL",
+    movementSpeed: 280,
+    orbSpeedMultiplier: 1,
+    hazardSpeedMultiplier: 1,
+    centralHazardScale: 1,
+    movingHazardScale: 1,
+    timeSeconds: 60,
+    lives: 3,
+    description: "60 seconds · 3 lives · standard movement, orb, and hazard speeds."
+  },
+  hard: {
+    label: "HARD",
+    movementSpeed: 240,
+    orbSpeedMultiplier: 1.35,
+    hazardSpeedMultiplier: 1.3,
+    centralHazardScale: 1.12,
+    movingHazardScale: 1.12,
+    timeSeconds: 45,
+    lives: 2,
+    description: "45 seconds · 2 lives · slower movement, faster orbs, and faster, larger hazards."
+  }
+};
 const orbPalette = [
   { core: "#a9fbff", edge: "#0da9ff", glow: "rgba(35, 205, 255, 0.95)", halo: "rgba(71, 225, 255, 0.55)" },
   { core: "#ffe6b5", edge: "#ff7d32", glow: "rgba(255, 133, 57, 0.9)", halo: "rgba(255, 177, 88, 0.52)" },
@@ -32,8 +65,7 @@ const levelConfigs = {
     instructions: [
       "Move with W, A, S, D or the arrow keys.",
       "Collect the single orbiting orb; a new target appears after each collection.",
-      "Avoid the central hazard and the static barriers. Hazard hits cost one life.",
-      "You have 60 seconds. Press P to pause; resume with the on-screen button."
+      "Avoid the central hazard and the static barriers. Hazard hits cost one life."
     ],
     completionMessage: "Orb Training complete. Cyber Drift is ready."
   },
@@ -47,8 +79,7 @@ const levelConfigs = {
     instructions: [
       "Move with W, A, S, D or the arrow keys.",
       "Collect both orbiting orbs; each target follows its own path and respawns when collected.",
-      "Avoid the central hazard, static barriers, and two moving side-lane sentinels.",
-      "You have 60 seconds and carry your remaining lives from Level 1. Press P to pause."
+      "Avoid the central hazard, static barriers, and two moving side-lane sentinels."
     ],
     completionMessage: "Cyber Drift complete. All targets secured."
   }
@@ -72,18 +103,18 @@ const orbs = [];
 const movingHazards = [];
 const completedLevels = new Set();
 const blockedMovementKeys = new Set();
-const movementSpeed = 280;
 const pressedKeys = new Set();
 let gameState = "menu";
 let currentLevel = 1;
+let selectedDifficulty = "normal";
 let collisionFeedback = false;
 let canvasWidth = 0;
 let canvasHeight = 0;
 let previousFrameTime = 0;
 let hazardAnimationTime = 0;
 let score = 0;
-let lives = initialLives;
-let timeRemaining = initialTimeSeconds;
+let lives = difficultyConfigs.normal.lives;
+let timeRemaining = difficultyConfigs.normal.timeSeconds;
 let collectedOrbs = 0;
 let resetRunOnIntroStart = true;
 
@@ -91,8 +122,27 @@ function getLevelConfig() {
   return levelConfigs[currentLevel];
 }
 
+function getDifficultyConfig() {
+  return difficultyConfigs[selectedDifficulty];
+}
+
 function getLevelStatusText() {
-  return `LEVEL 0${currentLevel} / ${getLevelConfig().name}`;
+  return `LEVEL 0${currentLevel} / ${getLevelConfig().name} / ${getDifficultyConfig().label}`;
+}
+
+function renderDifficultySelection() {
+  Object.entries(difficultyButtons).forEach(([difficulty, button]) => {
+    button.setAttribute("aria-pressed", String(selectedDifficulty === difficulty));
+  });
+  difficultyDescription.textContent = getDifficultyConfig().description;
+}
+
+function selectDifficulty(difficulty) {
+  if (!difficultyConfigs[difficulty]) {
+    return;
+  }
+  selectedDifficulty = difficulty;
+  renderDifficultySelection();
 }
 
 function isLevelUnlocked(level) {
@@ -133,7 +183,8 @@ function renderLevelSelect() {
 }
 
 function getHazardRadius() {
-  return Math.max(40, Math.min(canvasWidth, canvasHeight) * 0.12);
+  return Math.max(40, Math.min(canvasWidth, canvasHeight) * 0.12)
+    * getDifficultyConfig().centralHazardScale;
 }
 
 function getSafePlayerPosition() {
@@ -332,8 +383,9 @@ function createOrb(avoidNearby, orbitalSlot = 0) {
 }
 
 function updateOrbs(deltaTime) {
+  const speedMultiplier = getDifficultyConfig().orbSpeedMultiplier;
   for (const orb of orbs) {
-    orb.angle += orb.angularSpeed * deltaTime;
+    orb.angle += orb.angularSpeed * speedMultiplier * deltaTime;
     orb.animationTime += deltaTime;
     updateOrbPosition(orb);
   }
@@ -518,7 +570,12 @@ function initializeMovingHazards() {
   }
 
   movingHazardPaths.forEach((path) => {
-    movingHazards.push({ ...path, x: 0, y: 0, radius: 14 });
+    movingHazards.push({
+      ...path,
+      x: 0,
+      y: 0,
+      radius: 14 * getDifficultyConfig().movingHazardScale
+    });
   });
   updateMovingHazards();
 }
@@ -624,6 +681,7 @@ function resizeCanvas() {
 }
 
 function updatePlayer(deltaTime) {
+  const movementSpeed = getDifficultyConfig().movementSpeed;
   const horizontal = Number(pressedKeys.has("d") || pressedKeys.has("ArrowRight"))
     - Number(pressedKeys.has("a") || pressedKeys.has("ArrowLeft"));
   const vertical = Number(pressedKeys.has("s") || pressedKeys.has("ArrowDown"))
@@ -732,7 +790,7 @@ function renderFrame(timestamp) {
       finishGame("game-over", "Time ran out.");
     } else {
       updatePlayer(deltaTime);
-      hazardAnimationTime += deltaTime;
+      hazardAnimationTime += deltaTime * getDifficultyConfig().hazardSpeedMultiplier;
       updateMovingHazards();
 
       if (isPlayerTouchingHazard()) {
@@ -797,6 +855,12 @@ const levelIntroInstructionItems = [
   document.getElementById("level-intro-instruction-3"),
   document.getElementById("level-intro-instruction-4")
 ];
+const difficultyDescription = document.getElementById("difficulty-description");
+const difficultyButtons = {
+  easy: document.getElementById("difficulty-easy"),
+  normal: document.getElementById("difficulty-normal"),
+  hard: document.getElementById("difficulty-hard")
+};
 const levelSelectBackButton = document.getElementById("level-select-back-button");
 const levelCardButtons = levelProgressionRules.map(
   (rule) => document.getElementById(`level-card-${rule.id}`)
@@ -885,8 +949,8 @@ function startLevel(level, resetRun) {
   gameState = "playing";
   if (resetRun) {
     score = 0;
-    lives = initialLives;
-    timeRemaining = initialTimeSeconds;
+    lives = getDifficultyConfig().lives;
+    timeRemaining = getDifficultyConfig().timeSeconds;
   }
   collectedOrbs = 0;
   scoreValue.textContent = String(score);
@@ -923,6 +987,9 @@ function showLevelIntro(level, resetRun) {
   currentLevel = level;
   resetRunOnIntroStart = resetRun;
   const config = getLevelConfig();
+  const difficulty = getDifficultyConfig();
+  const startingLives = resetRun ? difficulty.lives : lives;
+  const startingTime = resetRun ? difficulty.timeSeconds : Math.ceil(timeRemaining);
 
   levelIntroEyebrow.textContent = config.eyebrow;
   levelIntroTitle.textContent = config.name;
@@ -930,6 +997,9 @@ function showLevelIntro(level, resetRun) {
   config.instructions.forEach((instruction, index) => {
     levelIntroInstructionItems[index].textContent = instruction;
   });
+  levelIntroInstructionItems[3].textContent = resetRun
+    ? `${difficulty.label} starts with ${startingTime} seconds and ${startingLives} lives. Press P to pause; resume with the on-screen button.`
+    : `${startingTime} seconds and ${startingLives} lives carry over from Level 1. Press P to pause; resume with the on-screen button.`;
   beginLevelButton.textContent = config.startLabel;
   if (gameStateOverlay.open) {
     gameStateOverlay.close();
@@ -978,6 +1048,9 @@ function returnToMenu() {
 playButton.addEventListener("click", () => showLevelIntro(1, true));
 beginLevelButton.addEventListener("click", startCurrentLevel);
 nextLevelButton.addEventListener("click", showNextLevelIntro);
+Object.entries(difficultyButtons).forEach(([difficulty, button]) => {
+  button.addEventListener("click", () => selectDifficulty(difficulty));
+});
 levelSelectBackButton.addEventListener("click", () => menuDialog.close());
 levelCardButtons.forEach((levelCard, index) => {
   levelCard.addEventListener("click", () => selectLevel(index + 1));
@@ -1070,5 +1143,6 @@ soundToggle.addEventListener("click", () => {
   soundSetting.textContent = isSoundOn ? "ON" : "OFF";
 });
 
+renderDifficultySelection();
 renderLevelSelect();
 window.requestAnimationFrame(renderFrame);

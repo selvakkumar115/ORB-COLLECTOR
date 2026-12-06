@@ -126,9 +126,24 @@
         </div>
         <h2 id="dialog-title"></h2>
         <div class="dialog-content" id="how-to-play-content" hidden>
-          <p class="dialog-description">Move with W, A, S, D or the arrow keys. Orb Training requires 10 single targets; Cyber Drift requires 15 collections while both targets are active. Every collection adds 10 points. Avoid the central hazard, static barriers, and Cyber Drift's moving sentinels. You have three lives and a 60-second countdown across the run. Complete a level to unlock the next; Levels 3–5 remain previews. Press P to pause, then use RESUME to continue.</p>
+          <p class="dialog-description">Choose Easy, Normal, or Hard in Level Select; each changes movement, orb and hazard speeds, the timer, and lives. Move with W, A, S, D or the arrow keys. Orb Training requires 10 single targets; Cyber Drift requires 15 collections while both targets are active. Every collection adds 10 points. Avoid the central hazard, static barriers, and Cyber Drift's moving sentinels. Complete a level to unlock the next; Levels 3–5 remain previews. Press P to pause, then use RESUME to continue.</p>
         </div>
         <div class="dialog-content" id="level-select-content" hidden>
+          <section class="difficulty-picker" aria-labelledby="difficulty-title">
+            <h3 id="difficulty-title">DIFFICULTY</h3>
+            <div class="difficulty-options" role="group" aria-label="Select game difficulty">
+              <button class="difficulty-option" id="difficulty-easy" type="button" aria-pressed="false">
+                <span>EASY</span><small>75S · 4 LIVES</small>
+              </button>
+              <button class="difficulty-option" id="difficulty-normal" type="button" aria-pressed="true">
+                <span>NORMAL</span><small>60S · 3 LIVES</small>
+              </button>
+              <button class="difficulty-option" id="difficulty-hard" type="button" aria-pressed="false">
+                <span>HARD</span><small>45S · 2 LIVES</small>
+              </button>
+            </div>
+            <p class="difficulty-description" id="difficulty-description" role="status">60 seconds · 3 lives · standard movement, orb, and hazard speeds.</p>
+          </section>
           <div class="level-grid" role="group" aria-label="Five-level progression">
             <button class="level-card" id="level-card-1" data-status="unlocked" type="button" aria-label="Level 1: Unlocked">
               <span class="level-number">01</span><span class="level-card-title">ORB TRAINING</span><span class="level-label" id="level-status-1">UNLOCKED</span>
