@@ -209,6 +209,7 @@ const keyboardPressedKeys = new Set();
 const touchKeyByPointer = new Map();
 let gameState = "menu";
 let currentLevel = 1;
+let gameOverLevel = null;
 let selectedDifficulty = "easy";
 let collisionFeedback = false;
 let canvasWidth = 0;
@@ -2321,7 +2322,10 @@ function showGameStateOverlay(state, message) {
   };
 
   gameStateOverlay.dataset.state = state;
-  gameStateOverlay.dataset.level = String(currentLevel);
+  const overlayLevel = state === "game-over" && gameOverLevel !== null
+    ? gameOverLevel
+    : currentLevel;
+  gameStateOverlay.dataset.level = String(overlayLevel);
   stateTitle.textContent = stateTitles[state];
   stateMessage.textContent = message;
   resumeButton.hidden = state !== "paused";
@@ -2338,6 +2342,9 @@ function showGameStateOverlay(state, message) {
 }
 
 function finishGame(state, message) {
+  if (state === "game-over") {
+    gameOverLevel = currentLevel;
+  }
   gameState = state;
   gameContainer.classList.remove("is-playing");
   stopBackgroundMusic();
@@ -2379,6 +2386,7 @@ function resumeGame() {
 
 function startLevel(level, resetRun) {
   currentLevel = level;
+  gameOverLevel = null;
   if (gameStateOverlay.open) {
     gameStateOverlay.close();
   }
@@ -2427,11 +2435,13 @@ function startNewGame() {
 }
 
 function retryCurrentLevel() {
-  if (gameState !== "game-over") {
-    startNewGame();
+  if (!Number.isInteger(gameOverLevel) || !levelConfigs[gameOverLevel]) {
+    console.error("Cannot retry the level because no valid game-over level was saved.");
     return;
   }
-  startLevel(currentLevel, true);
+
+  const retryLevel = gameOverLevel;
+  startLevel(retryLevel, true);
 }
 
 function openLevelSelectFromGameOver() {
@@ -2531,7 +2541,13 @@ introMenuButton.addEventListener("click", returnToMenu);
 pauseButton.addEventListener("click", pauseGame);
 resumeButton.addEventListener("click", resumeGame);
 restartButton.addEventListener("click", startNewGame);
-overlayRestartButton.addEventListener("click", retryCurrentLevel);
+overlayRestartButton.addEventListener("click", () => {
+  if (gameOverLevel !== null) {
+    retryCurrentLevel();
+  } else {
+    startNewGame();
+  }
+});
 gameOverLevelSelectButton.addEventListener("click", openLevelSelectFromGameOver);
 overlayMenuButton.addEventListener("click", returnToMenu);
 returnMenuButton.addEventListener("click", returnToMenu);
