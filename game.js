@@ -207,6 +207,8 @@ const particles = [];
 const completedLevels = new Set();
 const blockedMovementKeys = new Set();
 const pressedKeys = new Set();
+const keyboardPressedKeys = new Set();
+const touchKeyByPointer = new Map();
 let gameState = "menu";
 let currentLevel = 1;
 let selectedDifficulty = "normal";
@@ -1694,7 +1696,7 @@ function drawCollisionFeedback() {
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
-  const pixelRatio = window.devicePixelRatio || 1;
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 
   canvasWidth = bounds.width;
   canvasHeight = bounds.height;
@@ -1927,6 +1929,9 @@ function renderFrame(timestamp) {
 }
 
 window.addEventListener("resize", resizeCanvas);
+window.addEventListener("orientationchange", () => {
+  window.requestAnimationFrame(resizeCanvas);
+});
 resizeCanvas();
 
 const menuDialog = document.getElementById("menu-dialog");
@@ -1945,6 +1950,7 @@ const audioStatus = document.getElementById("audio-status");
 const menuScreen = document.querySelector(".menu-screen");
 const gameContainer = document.querySelector(".game-container");
 const gameHud = document.getElementById("game-hud");
+const touchControls = document.getElementById("touch-controls");
 const gameStatus = document.getElementById("game-status");
 const scoreValue = document.getElementById("score-value");
 const timerValue = document.getElementById("timer-value");
@@ -2001,7 +2007,72 @@ const movementKeys = new Set([
   "w", "a", "s", "d",
   "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"
 ]);
+const touchMovementButtons = Array.from(touchControls.querySelectorAll("[data-movement-key]"));
 let lastDialogTrigger = null;
+
+function isTouchKeyPressed(key) {
+  return Array.from(touchKeyByPointer.values()).includes(key);
+}
+
+function clearCollisionFeedback() {
+  if (!collisionFeedback) {
+    return;
+  }
+  collisionFeedback = false;
+  gameStatus.textContent = getLevelStatusText();
+  gameContainer.classList.remove("has-collision");
+}
+
+function activateMovementKey(key) {
+  if (gameState !== "playing" || blockedMovementKeys.has(key)) {
+    return;
+  }
+  clearCollisionFeedback();
+  pressedKeys.add(key);
+}
+
+function releaseTouchPointer(pointerId) {
+  const key = touchKeyByPointer.get(pointerId);
+  if (!key) {
+    return;
+  }
+
+  touchKeyByPointer.delete(pointerId);
+  const stillPressed = isTouchKeyPressed(key);
+  touchMovementButtons.forEach((button) => {
+    if (button.dataset.movementKey === key) {
+      button.setAttribute("aria-pressed", String(stillPressed));
+    }
+  });
+  if (!stillPressed && !keyboardPressedKeys.has(key)) {
+    pressedKeys.delete(key);
+  }
+  blockedMovementKeys.delete(key);
+}
+
+function clearMovementInputs() {
+  pressedKeys.clear();
+  keyboardPressedKeys.clear();
+  touchKeyByPointer.clear();
+  touchMovementButtons.forEach((button) => button.setAttribute("aria-pressed", "false"));
+}
+
+touchMovementButtons.forEach((button) => {
+  button.addEventListener("pointerdown", (event) => {
+    if (gameState !== "playing") {
+      return;
+    }
+    event.preventDefault();
+    const key = button.dataset.movementKey;
+    touchKeyByPointer.set(event.pointerId, key);
+    button.setPointerCapture(event.pointerId);
+    button.setAttribute("aria-pressed", "true");
+    activateMovementKey(key);
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((eventName) => {
+    button.addEventListener(eventName, (event) => releaseTouchPointer(event.pointerId));
+  });
+});
 let audioContext = null;
 let masterGain = null;
 let musicGain = null;
@@ -2236,13 +2307,14 @@ function showGameStateOverlay(state, message) {
 
 function finishGame(state, message) {
   gameState = state;
+  gameContainer.classList.remove("is-playing");
   stopBackgroundMusic();
   playGameStateSound(state);
   if (state === "won") {
     completedLevels.add(currentLevel);
     renderLevelSelect();
   }
-  pressedKeys.clear();
+  clearMovementInputs();
   blockedMovementKeys.clear();
   showGameStateOverlay(state, message);
 }
@@ -2253,8 +2325,9 @@ function pauseGame() {
   }
 
   gameState = "paused";
+  gameContainer.classList.remove("is-playing");
   stopBackgroundMusic();
-  pressedKeys.clear();
+  clearMovementInputs();
   blockedMovementKeys.clear();
   showGameStateOverlay("paused", "Movement and the countdown are paused.");
 }
@@ -2265,6 +2338,7 @@ function resumeGame() {
   }
 
   gameState = "playing";
+  gameContainer.classList.add("is-playing");
   ensureAudioStarted();
   gameStateOverlay.close();
   previousFrameTime = 0;
@@ -2280,9 +2354,10 @@ function startLevel(level, resetRun) {
     levelIntroDialog.close();
   }
 
-  pressedKeys.clear();
+  clearMovementInputs();
   blockedMovementKeys.clear();
   gameState = "playing";
+  gameContainer.classList.add("is-playing");
   if (resetRun) {
     score = 0;
     lives = getDifficultyConfig().lives;
@@ -2345,7 +2420,10 @@ function showLevelIntro(level, resetRun) {
   if (gameStateOverlay.open) {
     gameStateOverlay.close();
   }
+  clearMovementInputs();
+  blockedMovementKeys.clear();
   gameState = "intro";
+  gameContainer.classList.remove("is-playing");
   levelIntroDialog.showModal();
   beginLevelButton.focus();
 }
@@ -2378,8 +2456,9 @@ function returnToMenu() {
   }
 
   gameState = "menu";
+  gameContainer.classList.remove("is-playing");
   stopBackgroundMusic();
-  pressedKeys.clear();
+  clearMovementInputs();
   blockedMovementKeys.clear();
   collisionFeedback = false;
   gameContainer.classList.remove("has-collision");
@@ -2434,23 +2513,22 @@ window.addEventListener("keydown", (event) => {
       return;
     }
 
-    if (collisionFeedback) {
-      collisionFeedback = false;
-      gameStatus.textContent = getLevelStatusText();
-      gameContainer.classList.remove("has-collision");
-    }
-    pressedKeys.add(key);
+    keyboardPressedKeys.add(key);
+    activateMovementKey(key);
   }
 });
 
 window.addEventListener("keyup", (event) => {
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-  pressedKeys.delete(key);
+  keyboardPressedKeys.delete(key);
+  if (!isTouchKeyPressed(key)) {
+    pressedKeys.delete(key);
+  }
   blockedMovementKeys.delete(key);
 });
 
 window.addEventListener("blur", () => {
-  pressedKeys.clear();
+  clearMovementInputs();
   blockedMovementKeys.clear();
 });
 
