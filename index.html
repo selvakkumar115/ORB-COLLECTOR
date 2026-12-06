@@ -4,14 +4,81 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#070b16">
+  <meta name="description" content="Enter the neon-lit arcade world of ORB COLLECTOR.">
   <title>ORB COLLECTOR</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="game-container">
+  <main class="game-container" aria-label="ORB COLLECTOR main menu">
     <canvas id="game-canvas" aria-label="ORB COLLECTOR game canvas">
       Your browser does not support HTML5 Canvas.
     </canvas>
+
+    <div class="ambient-grid" aria-hidden="true"></div>
+    <div class="ambient-glow ambient-glow--left" aria-hidden="true"></div>
+    <div class="ambient-glow ambient-glow--right" aria-hidden="true"></div>
+
+    <section class="menu-screen" aria-labelledby="game-title">
+      <header class="menu-header">
+        <p class="eyebrow"><span class="status-light"></span> ARCADE SYSTEMS <span class="eyebrow-divider">/</span> ONLINE</p>
+        <h1 id="game-title">ORB <span>COLLECTOR</span></h1>
+        <p class="tagline">Collect. Survive. Conquer.</p>
+      </header>
+
+      <nav class="menu-actions" aria-label="Main menu">
+        <button class="menu-button menu-button--primary" id="play-button" type="button">
+          <span class="button-index">01</span>
+          <span>PLAY</span>
+          <span class="button-arrow" aria-hidden="true">→</span>
+        </button>
+        <button class="menu-button" id="how-to-play-button" type="button">
+          <span class="button-index">02</span>
+          <span>HOW TO PLAY</span>
+          <span class="button-arrow" aria-hidden="true">→</span>
+        </button>
+        <button class="menu-button" id="level-select-button" type="button">
+          <span class="button-index">03</span>
+          <span>LEVEL SELECT</span>
+          <span class="button-arrow" aria-hidden="true">→</span>
+        </button>
+      </nav>
+
+      <footer class="menu-footer">
+        <p class="footer-note"><span class="footer-mark" aria-hidden="true">✦</span> YOUR NEXT ARCADE OBSESSION</p>
+        <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="true" aria-label="Toggle sound setting">
+          <span class="sound-indicator" aria-hidden="true"></span>
+          <span>SOUND</span>
+          <span class="sound-setting" id="sound-setting">ON</span>
+        </button>
+      </footer>
+    </section>
+
+    <dialog class="menu-dialog" id="menu-dialog" aria-labelledby="dialog-title">
+      <div class="dialog-panel">
+        <div class="dialog-topline">
+          <p class="eyebrow"><span class="status-light"></span> ORB COLLECTOR <span class="eyebrow-divider">/</span> ARCADE</p>
+          <button class="dialog-close" id="dialog-close" type="button" aria-label="Close panel">×</button>
+        </div>
+        <h2 id="dialog-title"></h2>
+        <div class="dialog-content" id="play-content" hidden>
+          <p class="coming-soon">GAMEPLAY COMING SOON</p>
+          <p class="dialog-description">The arcade is powering up. Check back soon.</p>
+        </div>
+        <div class="dialog-content" id="how-to-play-content" hidden>
+          <p class="dialog-description">Gameplay controls will be introduced in a later phase. There are no playable controls in this preview.</p>
+        </div>
+        <div class="dialog-content" id="level-select-content" hidden>
+          <div class="level-grid" aria-label="Five level visual previews">
+            <article class="level-card"><span class="level-number">01</span><h3>NEON GENESIS</h3><span class="level-label">PREVIEW</span></article>
+            <article class="level-card"><span class="level-number">02</span><h3>CYBER DRIFT</h3><span class="level-label">PREVIEW</span></article>
+            <article class="level-card"><span class="level-number">03</span><h3>VOID RUNNER</h3><span class="level-label">PREVIEW</span></article>
+            <article class="level-card"><span class="level-number">04</span><h3>STARFALL</h3><span class="level-label">PREVIEW</span></article>
+            <article class="level-card"><span class="level-number">05</span><h3>FINAL FRONTIER</h3><span class="level-label">PREVIEW</span></article>
+          </div>
+          <p class="preview-note">Visual previews only. Level progression is not available yet.</p>
+        </div>
+      </div>
+    </dialog>
   </main>
   <script src="game.js"></script>
 </body>
