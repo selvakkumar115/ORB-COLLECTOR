@@ -2010,6 +2010,7 @@ const returnMenuButton = document.getElementById("return-menu-button");
 const overlayRestartButton = document.getElementById("overlay-restart-button");
 const overlayMenuButton = document.getElementById("overlay-menu-button");
 const nextLevelButton = document.getElementById("next-level-button");
+const gameOverLevelSelectButton = document.getElementById("game-over-level-select-button");
 const beginLevelButton = document.getElementById("begin-level-button");
 const introMenuButton = document.getElementById("intro-menu-button");
 const levelIntroEyebrow = document.getElementById("level-intro-eyebrow");
@@ -2324,8 +2325,11 @@ function showGameStateOverlay(state, message) {
   stateTitle.textContent = stateTitles[state];
   stateMessage.textContent = message;
   resumeButton.hidden = state !== "paused";
+  overlayRestartButton.textContent = state === "game-over" ? "RETRY LEVEL" : "RESTART";
+  overlayRestartButton.classList.toggle("state-button--primary", state === "game-over");
   nextLevelButton.hidden = state !== "won" || currentLevel >= 5;
   nextLevelButton.disabled = state !== "won" || currentLevel >= 5;
+  gameOverLevelSelectButton.hidden = state !== "game-over";
   if (!gameStateOverlay.open) {
     gameStateOverlay.showModal();
   }
@@ -2422,6 +2426,23 @@ function startNewGame() {
   startLevel(1, true);
 }
 
+function retryCurrentLevel() {
+  if (gameState !== "game-over") {
+    startNewGame();
+    return;
+  }
+  startLevel(currentLevel, true);
+}
+
+function openLevelSelectFromGameOver() {
+  if (gameState !== "game-over") {
+    return;
+  }
+  returnToMenu();
+  renderLevelSelect();
+  openMenuDialog("LEVEL SELECT", levelSelectContent, null);
+}
+
 function startCurrentLevel() {
   startLevel(currentLevel, resetRunOnIntroStart);
   resetRunOnIntroStart = true;
@@ -2510,7 +2531,8 @@ introMenuButton.addEventListener("click", returnToMenu);
 pauseButton.addEventListener("click", pauseGame);
 resumeButton.addEventListener("click", resumeGame);
 restartButton.addEventListener("click", startNewGame);
-overlayRestartButton.addEventListener("click", startNewGame);
+overlayRestartButton.addEventListener("click", retryCurrentLevel);
+gameOverLevelSelectButton.addEventListener("click", openLevelSelectFromGameOver);
 overlayMenuButton.addEventListener("click", returnToMenu);
 returnMenuButton.addEventListener("click", returnToMenu);
 

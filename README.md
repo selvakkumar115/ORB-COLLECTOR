@@ -12,6 +12,7 @@ ORB COLLECTOR is a neon arcade game built with HTML, CSS, JavaScript, and the HT
   5. **Ultimate Orb Challenge** — collect 30 orbs while facing combined hazards.
 - Easy, Normal, and Hard difficulty settings.
 - Score, countdown timer, lives, pause, restart, win, and game-over states.
+- Game Over offers RETRY LEVEL for the active level or LEVEL SELECT; retry resets run stats and collectibles without clearing completed-level unlocks.
 - Speed boost, shield, and slow-motion power-ups.
 - Canvas-rendered neon graphics, lighting, particles, and transitions.
 - Synthesized arcade music and sound effects, with separate volume controls.
