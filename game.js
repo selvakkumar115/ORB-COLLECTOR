@@ -62,6 +62,8 @@ const levelConfigs = {
     startLabel: "START TRAINING",
     orbCount: 1,
     collectionGoal: 10,
+    orbSpeedMultiplier: 1,
+    hazardSpeedMultiplier: 1,
     instructions: [
       "Move with W, A, S, D or the arrow keys.",
       "Collect the single orbiting orb; a new target appears after each collection.",
@@ -76,26 +78,49 @@ const levelConfigs = {
     startLabel: "START CYBER DRIFT",
     orbCount: 2,
     collectionGoal: 15,
+    orbSpeedMultiplier: 1,
+    hazardSpeedMultiplier: 1,
     instructions: [
       "Move with W, A, S, D or the arrow keys.",
       "Collect both orbiting orbs; each target follows its own path and respawns when collected.",
       "Avoid the central hazard, static barriers, and two moving side-lane sentinels."
     ],
     completionMessage: "Cyber Drift complete. All targets secured."
+  },
+  3: {
+    name: "ORB STORM",
+    eyebrow: "LEVEL 03 / LASER FIELD",
+    objective: "OBJECTIVE: COLLECT 20 ORBS",
+    startLabel: "START ORB STORM",
+    orbCount: 4,
+    collectionGoal: 20,
+    orbSpeedMultiplier: 1.55,
+    hazardSpeedMultiplier: 1.55,
+    instructions: [
+      "Move with W, A, S, D or the arrow keys.",
+      "Collect four simultaneous orbiting orbs; each target respawns when collected.",
+      "Avoid the central hazard and three rotating laser beams.",
+      "Lasers and orbs move faster in Orb Storm. Difficulty settings still control your timer and lives."
+    ],
+    completionMessage: "Orb Storm complete. Level 4 is unlocked as a preview."
   }
 };
 const movingHazardPaths = [
   { centerX: 0.17, horizontalAmplitude: 0.05, verticalAmplitude: 0.11, speed: 0.82, phase: 0, color: "#44e5ff" },
   { centerX: 0.83, horizontalAmplitude: 0.05, verticalAmplitude: 0.11, speed: -1.03, phase: Math.PI * 0.65, color: "#ffb44d" }
 ];
-const dualOrbPaths = [
+const levelOrbPaths = [
   { orbitRatio: 0.045, verticalScale: 0.72, angle: 0, angularSpeed: 0.78 },
-  { orbitRatio: 0.075, verticalScale: 1.08, angle: Math.PI * 0.65, angularSpeed: -0.98 }
+  { orbitRatio: 0.075, verticalScale: 1.08, angle: Math.PI * 0.65, angularSpeed: -0.98 },
+  { orbitRatio: 0.055, verticalScale: 0.92, angle: Math.PI * 1.1, angularSpeed: 1.1 },
+  { orbitRatio: 0.09, verticalScale: 0.8, angle: Math.PI * 1.55, angularSpeed: -1.2 }
 ];
+const laserBeamCount = 3;
+const laserBeamThickness = 8;
 const levelProgressionRules = [
   { id: 1, unlockAfter: null, playable: true },
   { id: 2, unlockAfter: 1, playable: true },
-  { id: 3, unlockAfter: 2, playable: false },
+  { id: 3, unlockAfter: 2, playable: true },
   { id: 4, unlockAfter: 3, playable: false },
   { id: 5, unlockAfter: 4, playable: false }
 ];
@@ -112,6 +137,7 @@ let canvasWidth = 0;
 let canvasHeight = 0;
 let previousFrameTime = 0;
 let hazardAnimationTime = 0;
+let hazardInvulnerabilityRemaining = 0;
 let score = 0;
 let lives = difficultyConfigs.normal.lives;
 let timeRemaining = difficultyConfigs.normal.timeSeconds;
@@ -200,6 +226,16 @@ function isPlayerTouchingHazard() {
   return distanceFromCenter <= player.radius + getHazardRadius()
     || movingHazards.some((hazard) => (
       Math.hypot(player.x - hazard.x, player.y - hazard.y) <= player.radius + hazard.radius
+    ))
+    || getRotatingLaserSegments().some((segment) => (
+      distanceFromPointToSegment(
+        player.x,
+        player.y,
+        segment.startX,
+        segment.startY,
+        segment.endX,
+        segment.endY
+      ) <= player.radius + segment.thickness / 2
     ));
 }
 
@@ -221,6 +257,7 @@ function handleHazardCollision() {
   lives = Math.max(0, lives - 1);
   livesValue.textContent = String(lives);
   placePlayerAtSafeStart();
+  hazardInvulnerabilityRemaining = currentLevel === 3 ? 0.9 : 0;
   collisionFeedback = true;
   gameStatus.textContent = `${getLevelStatusText()} — HAZARD HIT / POSITION RESET`;
   gameContainer.classList.add("has-collision");
@@ -236,6 +273,46 @@ function clamp(value, minimum, maximum) {
 
 function randomBetween(minimum, maximum) {
   return minimum + Math.random() * (maximum - minimum);
+}
+
+function distanceFromPointToSegment(pointX, pointY, startX, startY, endX, endY) {
+  const segmentX = endX - startX;
+  const segmentY = endY - startY;
+  const segmentLengthSquared = segmentX * segmentX + segmentY * segmentY;
+  const progress = segmentLengthSquared === 0
+    ? 0
+    : clamp(
+      ((pointX - startX) * segmentX + (pointY - startY) * segmentY) / segmentLengthSquared,
+      0,
+      1
+    );
+  const nearestX = startX + segmentX * progress;
+  const nearestY = startY + segmentY * progress;
+  return Math.hypot(pointX - nearestX, pointY - nearestY);
+}
+
+function getRotatingLaserSegments() {
+  if (currentLevel !== 3) {
+    return [];
+  }
+
+  const centerX = canvasWidth / 2;
+  const centerY = canvasHeight / 2;
+  const startRadius = getHazardRadius() * 0.82;
+  const beamLength = Math.hypot(canvasWidth, canvasHeight);
+  const thickness = laserBeamThickness * getDifficultyConfig().movingHazardScale;
+
+  return Array.from({ length: laserBeamCount }, (_, index) => {
+    const angle = hazardAnimationTime * 1.1 + (index / laserBeamCount) * Math.PI * 2;
+    return {
+      startX: centerX + Math.cos(angle) * startRadius,
+      startY: centerY + Math.sin(angle) * startRadius,
+      endX: centerX + Math.cos(angle) * beamLength,
+      endY: centerY + Math.sin(angle) * beamLength,
+      thickness,
+      color: ["#ff4f86", "#55e8ff", "#ffc759"][index]
+    };
+  });
 }
 
 function getStaticObstacles() {
@@ -319,10 +396,10 @@ function updateOrbPosition(orb) {
 
 function createOrb(avoidNearby, orbitalSlot = 0) {
   const radius = randomBetween(9, 12);
-  const dualOrbPath = currentLevel === 2
-    ? dualOrbPaths[orbitalSlot % dualOrbPaths.length]
+  const orbitalPath = currentLevel >= 2
+    ? levelOrbPaths[orbitalSlot % levelOrbPaths.length]
     : null;
-  const orbitRatio = dualOrbPath ? dualOrbPath.orbitRatio : randomBetween(0.035, 0.075);
+  const orbitRatio = orbitalPath ? orbitalPath.orbitRatio : randomBetween(0.035, 0.075);
   const orbitRadius = Math.min(canvasWidth, canvasHeight) * orbitRatio;
   const margin = radius + orbitRadius;
   let bestOrb = null;
@@ -330,7 +407,7 @@ function createOrb(avoidNearby, orbitalSlot = 0) {
   const attempts = avoidNearby ? 24 : 1;
 
   for (let attempt = 0; attempt < attempts; attempt += 1) {
-    const palette = dualOrbPath
+    const palette = orbitalPath
       ? orbPalette[orbitalSlot % orbPalette.length]
       : orbPalette[Math.floor(Math.random() * orbPalette.length)];
     const orb = {
@@ -340,10 +417,10 @@ function createOrb(avoidNearby, orbitalSlot = 0) {
       anchorX: randomBetween(margin, Math.max(margin, canvasWidth - margin)) / canvasWidth,
       anchorY: randomBetween(margin, Math.max(margin, canvasHeight - margin)) / canvasHeight,
       orbitRatio,
-      orbitVerticalScale: dualOrbPath ? dualOrbPath.verticalScale : randomBetween(0.72, 1.08),
-      angle: dualOrbPath ? dualOrbPath.angle : Math.random() * Math.PI * 2,
-      angularSpeed: dualOrbPath
-        ? dualOrbPath.angularSpeed
+      orbitVerticalScale: orbitalPath ? orbitalPath.verticalScale : randomBetween(0.72, 1.08),
+      angle: orbitalPath ? orbitalPath.angle : Math.random() * Math.PI * 2,
+      angularSpeed: orbitalPath
+        ? orbitalPath.angularSpeed
         : randomBetween(0.45, 0.9) * (Math.random() < 0.5 ? -1 : 1),
       animationTime: Math.random() * Math.PI * 2,
       palette
@@ -383,7 +460,8 @@ function createOrb(avoidNearby, orbitalSlot = 0) {
 }
 
 function updateOrbs(deltaTime) {
-  const speedMultiplier = getDifficultyConfig().orbSpeedMultiplier;
+  const speedMultiplier = getDifficultyConfig().orbSpeedMultiplier
+    * getLevelConfig().orbSpeedMultiplier;
   for (const orb of orbs) {
     orb.angle += orb.angularSpeed * speedMultiplier * deltaTime;
     orb.animationTime += deltaTime;
@@ -551,6 +629,27 @@ function drawHazard() {
   context.restore();
 }
 
+function drawRotatingLasers() {
+  getRotatingLaserSegments().forEach((segment) => {
+    context.save();
+    context.lineCap = "round";
+    context.shadowColor = segment.color;
+    context.shadowBlur = 18;
+    context.beginPath();
+    context.moveTo(segment.startX, segment.startY);
+    context.lineTo(segment.endX, segment.endY);
+    context.strokeStyle = segment.color;
+    context.lineWidth = segment.thickness;
+    context.stroke();
+
+    context.shadowBlur = 0;
+    context.strokeStyle = "rgba(255, 255, 255, 0.88)";
+    context.lineWidth = Math.max(2, segment.thickness * 0.24);
+    context.stroke();
+    context.restore();
+  });
+}
+
 function updateMovingHazards() {
   movingHazards.forEach((hazard) => {
     const progress = hazard.phase + hazardAnimationTime * hazard.speed;
@@ -667,7 +766,7 @@ function resizeCanvas() {
   }
 
   if (gameState === "playing") {
-    if (isPlayerTouchingHazard()) {
+    if (hazardInvulnerabilityRemaining === 0 && isPlayerTouchingHazard()) {
       handleHazardCollision();
     } else if (isPlayerCollidingWithObstacle(player.x, player.y)) {
       placePlayerAtSafeStart();
@@ -790,10 +889,16 @@ function renderFrame(timestamp) {
       finishGame("game-over", "Time ran out.");
     } else {
       updatePlayer(deltaTime);
-      hazardAnimationTime += deltaTime * getDifficultyConfig().hazardSpeedMultiplier;
+      hazardAnimationTime += deltaTime
+        * getDifficultyConfig().hazardSpeedMultiplier
+        * getLevelConfig().hazardSpeedMultiplier;
       updateMovingHazards();
+      hazardInvulnerabilityRemaining = Math.max(
+        0,
+        hazardInvulnerabilityRemaining - deltaTime
+      );
 
-      if (isPlayerTouchingHazard()) {
+      if (hazardInvulnerabilityRemaining === 0 && isPlayerTouchingHazard()) {
         handleHazardCollision();
       } else {
         updateOrbs(deltaTime);
@@ -806,6 +911,7 @@ function renderFrame(timestamp) {
     drawStaticObstacles();
     orbs.forEach(drawOrb);
     drawHazard();
+    drawRotatingLasers();
     movingHazards.forEach(drawMovingHazard);
     drawPlayer();
     drawCollisionFeedback();
@@ -893,8 +999,8 @@ function showGameStateOverlay(state, message) {
   stateTitle.textContent = stateTitles[state];
   stateMessage.textContent = message;
   resumeButton.hidden = state !== "paused";
-  nextLevelButton.hidden = state !== "won" || currentLevel !== 1;
-  nextLevelButton.disabled = state !== "won" || currentLevel !== 1;
+  nextLevelButton.hidden = state !== "won" || currentLevel >= 3;
+  nextLevelButton.disabled = state !== "won" || currentLevel >= 3;
   if (!gameStateOverlay.open) {
     gameStateOverlay.showModal();
   }
@@ -960,6 +1066,7 @@ function startLevel(level, resetRun) {
   player.rotation = 0;
   player.animationTime = 0;
   hazardAnimationTime = 0;
+  hazardInvulnerabilityRemaining = 0;
   initializeMovingHazards();
   collisionFeedback = false;
   gameStatus.textContent = getLevelStatusText();
@@ -1010,10 +1117,11 @@ function showLevelIntro(level, resetRun) {
 }
 
 function showNextLevelIntro() {
-  if (gameState !== "won" || currentLevel !== 1) {
+  const nextLevel = currentLevel + 1;
+  if (gameState !== "won" || currentLevel >= 3 || !isLevelUnlocked(nextLevel)) {
     return;
   }
-  showLevelIntro(2, false);
+  showLevelIntro(nextLevel, false);
 }
 
 function selectLevel(level) {
