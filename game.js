@@ -98,9 +98,8 @@ const levelConfigs = {
     hazardSpeedMultiplier: 1.55,
     instructions: [
       "Move with W, A, S, D or the arrow keys.",
-      "Collect four simultaneous orbiting orbs; each target respawns when collected.",
-      "Avoid the central hazard and three rotating laser beams.",
-      "Lasers and orbs move faster in Orb Storm. Difficulty settings still control your timer and lives."
+      "Collect four faster-moving orbiting orbs; each target respawns when collected.",
+      "Avoid central hazard, rotating lasers, and moving barriers; amber warnings precede their active windows."
     ],
     completionMessage: "Orb Storm complete. Level 4 is unlocked as a preview."
   }
@@ -117,6 +116,11 @@ const levelOrbPaths = [
 ];
 const laserBeamCount = 3;
 const laserBeamThickness = 8;
+const obstacleCycleDurations = { warning: 1.6, active: 4.8, inactive: 1.6 };
+const levelThreeObstaclePatterns = [
+  { lengthRatio: 0.26, speed: 0.86, phase: 0 },
+  { lengthRatio: 0.21, speed: -0.62, phase: Math.PI * 0.5 }
+];
 const levelProgressionRules = [
   { id: 1, unlockAfter: null, playable: true },
   { id: 2, unlockAfter: 1, playable: true },
@@ -267,6 +271,20 @@ function handleHazardCollision() {
   }
 }
 
+function handleObstacleCollision() {
+  if (gameState !== "playing") {
+    return;
+  }
+
+  pressedKeys.forEach((key) => blockedMovementKeys.add(key));
+  pressedKeys.clear();
+  placePlayerAtSafeStart();
+  hazardInvulnerabilityRemaining = 0.9;
+  collisionFeedback = true;
+  gameStatus.textContent = `${getLevelStatusText()} — BARRIER CONTACT / POSITION RESET`;
+  gameContainer.classList.add("has-collision");
+}
+
 function clamp(value, minimum, maximum) {
   return Math.min(Math.max(value, minimum), maximum);
 }
@@ -340,10 +358,79 @@ function distanceFromPointToObstacle(x, y, obstacle) {
   return Math.hypot(x - nearestX, y - nearestY);
 }
 
+function getLevelThreeObstaclePhase() {
+  if (currentLevel !== 3) {
+    return "inactive";
+  }
+
+  const { warning, active, inactive } = obstacleCycleDurations;
+  const cycleDuration = warning + active + inactive;
+  const cyclePosition = hazardAnimationTime % cycleDuration;
+  if (cyclePosition < warning) {
+    return "warning";
+  }
+  if (cyclePosition < warning + active) {
+    return "active";
+  }
+  return "inactive";
+}
+
+function getLevelThreeObstacleSegments() {
+  if (currentLevel !== 3) {
+    return [];
+  }
+
+  const centerX = canvasWidth / 2;
+  const centerY = canvasHeight / 2;
+  const size = Math.min(canvasWidth, canvasHeight);
+  const segments = levelThreeObstaclePatterns.map((pattern) => {
+    const angle = hazardAnimationTime * pattern.speed + pattern.phase;
+    const halfLength = size * pattern.lengthRatio;
+    const offsetX = Math.cos(angle) * halfLength;
+    const offsetY = Math.sin(angle) * halfLength;
+    return {
+      startX: centerX - offsetX,
+      startY: centerY - offsetY,
+      endX: centerX + offsetX,
+      endY: centerY + offsetY,
+      thickness: clamp(size * 0.018, 8, 14),
+      pattern: "rotating"
+    };
+  });
+  const sweepY = canvasHeight * (0.54 + Math.sin(hazardAnimationTime * 0.72) * 0.08);
+
+  segments.push({
+    startX: canvasWidth * 0.12,
+    startY: sweepY,
+    endX: canvasWidth * 0.88,
+    endY: sweepY,
+    thickness: clamp(size * 0.02, 10, 16),
+    pattern: "sweeping"
+  });
+  return segments;
+}
+
 function isPlayerCollidingWithObstacle(x, y) {
-  return getStaticObstacles().some(
+  const hitsStaticObstacle = getStaticObstacles().some(
     (obstacle) => distanceFromPointToObstacle(x, y, obstacle) < player.radius
   );
+  if (hitsStaticObstacle) {
+    return true;
+  }
+  if (getLevelThreeObstaclePhase() !== "active") {
+    return false;
+  }
+
+  return getLevelThreeObstacleSegments().some((segment) => (
+    distanceFromPointToSegment(
+      x,
+      y,
+      segment.startX,
+      segment.startY,
+      segment.endX,
+      segment.endY
+    ) <= player.radius + segment.thickness / 2
+  ));
 }
 
 function isOrbPathClearOfObstacles(orb) {
@@ -555,6 +642,60 @@ function drawStaticObstacles() {
       obstacle.width * 0.64,
       Math.max(2, obstacle.height * 0.08)
     );
+    context.restore();
+  }
+}
+
+function drawLevelThreeObstacles() {
+  const phase = getLevelThreeObstaclePhase();
+  if (currentLevel !== 3) {
+    return;
+  }
+
+  const phaseStyle = {
+    warning: { color: "#ffd166", alpha: 0.82, dash: [11, 8] },
+    active: { color: "#ff4f86", alpha: 0.95, dash: [] },
+    inactive: { color: "#8da0b4", alpha: 0.18, dash: [4, 10] }
+  }[phase];
+
+  getLevelThreeObstacleSegments().forEach((segment) => {
+    const color = segment.pattern === "sweeping" && phase === "active"
+      ? "#55e8ff"
+      : phaseStyle.color;
+    context.save();
+    context.globalAlpha = phaseStyle.alpha;
+    context.lineCap = "round";
+    context.setLineDash(phaseStyle.dash);
+    context.shadowColor = color;
+    context.shadowBlur = phase === "active" ? 16 : 8;
+    context.beginPath();
+    context.moveTo(segment.startX, segment.startY);
+    context.lineTo(segment.endX, segment.endY);
+    context.strokeStyle = color;
+    context.lineWidth = phase === "inactive" ? 2 : segment.thickness;
+    context.stroke();
+
+    if (phase === "active") {
+      context.setLineDash([]);
+      context.shadowBlur = 0;
+      context.beginPath();
+      context.moveTo(segment.startX, segment.startY);
+      context.lineTo(segment.endX, segment.endY);
+      context.strokeStyle = "rgba(255, 255, 255, 0.88)";
+      context.lineWidth = Math.max(2, segment.thickness * 0.2);
+      context.stroke();
+    }
+    context.restore();
+  });
+
+  if (phase === "warning") {
+    context.save();
+    context.shadowColor = "#ffd166";
+    context.shadowBlur = 12;
+    context.fillStyle = "#ffe4a0";
+    context.font = "700 12px Consolas, 'Courier New', monospace";
+    context.textAlign = "center";
+    context.fillText("WARNING — BARRIERS ARMING", canvasWidth / 2, canvasHeight * 0.14);
     context.restore();
   }
 }
@@ -900,6 +1041,8 @@ function renderFrame(timestamp) {
 
       if (hazardInvulnerabilityRemaining === 0 && isPlayerTouchingHazard()) {
         handleHazardCollision();
+      } else if (isPlayerCollidingWithObstacle(player.x, player.y)) {
+        handleObstacleCollision();
       } else {
         updateOrbs(deltaTime);
         collectOrbs();
@@ -909,6 +1052,7 @@ function renderFrame(timestamp) {
 
   if (gameState !== "menu") {
     drawStaticObstacles();
+    drawLevelThreeObstacles();
     orbs.forEach(drawOrb);
     drawHazard();
     drawRotatingLasers();
