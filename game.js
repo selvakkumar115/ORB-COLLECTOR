@@ -203,6 +203,7 @@ const levelProgressionRules = [
 ];
 const orbs = [];
 const movingHazards = [];
+const particles = [];
 const completedLevels = new Set();
 const blockedMovementKeys = new Set();
 const pressedKeys = new Set();
@@ -214,6 +215,7 @@ let canvasWidth = 0;
 let canvasHeight = 0;
 let previousFrameTime = 0;
 let hazardAnimationTime = 0;
+let levelTransitionRemaining = 0;
 let hazardInvulnerabilityRemaining = 0;
 const activePowerUps = { speedBoost: 0, shield: 0, slowMotion: 0 };
 let availablePowerUp = null;
@@ -353,12 +355,24 @@ function handleHazardCollision() {
   }
 
   const shieldIsActive = activePowerUps.shield > 0;
+  const impactX = player.x;
+  const impactY = player.y;
   pressedKeys.forEach((key) => blockedMovementKeys.add(key));
   pressedKeys.clear();
 
   if (!shieldIsActive) {
     lives = Math.max(0, lives - 1);
     livesValue.textContent = String(lives);
+    emitParticleBurst(
+      impactX,
+      impactY,
+      ["#ff4f86", "#ff9b72", "#ffd166", "#ffffff"],
+      32,
+      90,
+      290,
+      0.48,
+      0.95
+    );
   }
   placePlayerAtSafeStart();
   hazardInvulnerabilityRemaining = currentLevel >= 3 ? 0.9 : 0;
@@ -806,6 +820,16 @@ function collectOrbs() {
     const distanceY = player.y - orb.y;
 
     if (distanceX * distanceX + distanceY * distanceY <= touchDistance * touchDistance) {
+      emitParticleBurst(
+        orb.x,
+        orb.y,
+        [orb.palette.core, orb.palette.edge, "#ffffff"],
+        16,
+        65,
+        185,
+        0.32,
+        0.72
+      );
       orbs[index] = createOrb(true, index);
       score += 10;
       collectedOrbs += 1;
@@ -817,6 +841,85 @@ function collectOrbs() {
       }
     }
   }
+}
+
+function emitParticleBurst(x, y, colors, count, minimumSpeed, maximumSpeed, minimumLife, maximumLife) {
+  for (let index = 0; index < count; index += 1) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = randomBetween(minimumSpeed, maximumSpeed);
+    const lifetime = randomBetween(minimumLife, maximumLife);
+    particles.push({
+      x,
+      y,
+      velocityX: Math.cos(angle) * speed,
+      velocityY: Math.sin(angle) * speed,
+      remaining: lifetime,
+      lifetime,
+      size: randomBetween(1.5, 3.8),
+      color: colors[Math.floor(Math.random() * colors.length)]
+    });
+  }
+
+  if (particles.length > 140) {
+    particles.splice(0, particles.length - 140);
+  }
+}
+
+function updateParticles(deltaTime) {
+  for (let index = particles.length - 1; index >= 0; index -= 1) {
+    const particle = particles[index];
+    particle.remaining -= deltaTime;
+    if (particle.remaining <= 0) {
+      particles.splice(index, 1);
+      continue;
+    }
+
+    particle.x += particle.velocityX * deltaTime;
+    particle.y += particle.velocityY * deltaTime;
+    particle.velocityX *= Math.max(0, 1 - deltaTime * 1.8);
+    particle.velocityY = particle.velocityY * Math.max(0, 1 - deltaTime * 1.8)
+      + 28 * deltaTime;
+  }
+}
+
+function drawParticles() {
+  if (particles.length === 0) {
+    return;
+  }
+
+  context.save();
+  context.globalCompositeOperation = "lighter";
+  particles.forEach((particle) => {
+    const lifeRatio = particle.remaining / particle.lifetime;
+    const length = particle.size * (0.7 + lifeRatio * 0.8);
+    context.globalAlpha = lifeRatio;
+    context.shadowColor = particle.color;
+    context.shadowBlur = particle.size * 1.6;
+    context.strokeStyle = particle.color;
+    context.lineWidth = Math.max(0.7, particle.size * 0.55 * lifeRatio);
+    context.beginPath();
+    context.moveTo(particle.x - length, particle.y);
+    context.lineTo(particle.x + length, particle.y);
+    context.moveTo(particle.x, particle.y - length);
+    context.lineTo(particle.x, particle.y + length);
+    context.stroke();
+  });
+  context.restore();
+}
+
+function drawLevelTransition() {
+  if (levelTransitionRemaining <= 0) {
+    return;
+  }
+
+  const opacity = (levelTransitionRemaining / 0.48) * 0.52;
+  context.save();
+  context.fillStyle = `rgba(4, 10, 22, ${opacity})`;
+  context.fillRect(0, 0, canvasWidth, canvasHeight);
+  context.strokeStyle = `rgba(87, 216, 255, ${opacity * 0.7})`;
+  context.lineWidth = 1.5;
+  context.strokeRect(10, 10, canvasWidth - 20, canvasHeight - 20);
+  context.restore();
 }
 
 function getPowerUpClearance(powerUp) {
@@ -997,7 +1100,7 @@ function drawOrb(orb) {
   context.save();
   context.translate(orb.x, orb.y);
   context.shadowColor = orb.palette.glow;
-  context.shadowBlur = 20;
+  context.shadowBlur = 24;
 
   const gradient = context.createRadialGradient(
     -radius * 0.35,
@@ -1025,6 +1128,10 @@ function drawOrb(orb) {
   context.lineWidth = 1;
   context.strokeStyle = orb.palette.halo;
   context.stroke();
+  context.beginPath();
+  context.arc(-radius * 0.28, -radius * 0.3, Math.max(1.5, radius * 0.18), 0, Math.PI * 2);
+  context.fillStyle = "rgba(255, 255, 255, 0.84)";
+  context.fill();
   context.restore();
 }
 
@@ -1370,6 +1477,30 @@ function drawHazard() {
     context.stroke();
   }
 
+  context.save();
+  context.rotate(-rotation * 0.35);
+  context.beginPath();
+  context.arc(0, 0, radius * 1.12, 0, Math.PI * 2);
+  context.setLineDash([3, 8]);
+  context.lineWidth = 1.5;
+  context.strokeStyle = "rgba(255, 131, 171, 0.62)";
+  context.stroke();
+  context.setLineDash([]);
+  for (let index = 0; index < 3; index += 1) {
+    const angle = (index / 3) * Math.PI * 2;
+    context.beginPath();
+    context.arc(
+      Math.cos(angle) * radius * 1.12,
+      Math.sin(angle) * radius * 1.12,
+      Math.max(2, radius * 0.045),
+      0,
+      Math.PI * 2
+    );
+    context.fillStyle = "#ffd8e4";
+    context.fill();
+  }
+  context.restore();
+
   const coreRadius = radius * 0.48;
   const core = context.createRadialGradient(-coreRadius * 0.3, -coreRadius * 0.35, 1, 0, 0, coreRadius);
   core.addColorStop(0, "#ffd2df");
@@ -1391,6 +1522,40 @@ function drawHazard() {
   context.strokeStyle = "rgba(255, 225, 236, 0.9)";
   context.stroke();
   context.setLineDash([]);
+  context.restore();
+}
+
+function drawArenaLighting() {
+  const size = Math.max(canvasWidth, canvasHeight);
+  const pulse = 0.9 + Math.sin(hazardAnimationTime * 0.28) * 0.1;
+  context.save();
+
+  const ambient = context.createRadialGradient(
+    canvasWidth * 0.23,
+    canvasHeight * 0.18,
+    0,
+    canvasWidth * 0.23,
+    canvasHeight * 0.18,
+    size * 0.78
+  );
+  ambient.addColorStop(0, `rgba(30, 173, 235, ${0.08 * pulse})`);
+  ambient.addColorStop(0.55, "rgba(25, 115, 193, 0.035)");
+  ambient.addColorStop(1, "rgba(8, 15, 32, 0)");
+  context.fillStyle = ambient;
+  context.fillRect(0, 0, canvasWidth, canvasHeight);
+
+  const vignette = context.createRadialGradient(
+    canvasWidth / 2,
+    canvasHeight / 2,
+    size * 0.18,
+    canvasWidth / 2,
+    canvasHeight / 2,
+    size * 0.78
+  );
+  vignette.addColorStop(0, "rgba(3, 8, 20, 0)");
+  vignette.addColorStop(1, "rgba(3, 8, 20, 0.3)");
+  context.fillStyle = vignette;
+  context.fillRect(0, 0, canvasWidth, canvasHeight);
   context.restore();
 }
 
@@ -1603,6 +1768,8 @@ function updatePlayer(deltaTime) {
 function drawPlayer() {
   const bob = Math.sin(player.animationTime * 4) * 1.5;
   const corePulse = 0.75 + Math.sin(player.animationTime * 5) * 0.12;
+  const thrustLength = 7 + Math.sin(player.animationTime * 12) * 2
+    + (activePowerUps.speedBoost > 0 ? 5 : 0);
   const activePowerUpType = Object.keys(activePowerUps).find(
     (type) => activePowerUps[type] > 0
   );
@@ -1622,6 +1789,23 @@ function drawPlayer() {
     context.lineWidth = 2;
     context.stroke();
   }
+
+  const exhaust = context.createLinearGradient(0, 13, 0, 14 + thrustLength);
+  exhaust.addColorStop(0, "rgba(255, 255, 255, 0.88)");
+  exhaust.addColorStop(0.35, "rgba(77, 226, 255, 0.82)");
+  exhaust.addColorStop(1, "rgba(49, 122, 255, 0)");
+  context.shadowColor = "#45ddff";
+  context.shadowBlur = 14;
+  context.beginPath();
+  context.moveTo(-5, 11);
+  context.lineTo(-2, 14 + thrustLength);
+  context.lineTo(0, 17);
+  context.lineTo(2, 14 + thrustLength);
+  context.lineTo(5, 11);
+  context.closePath();
+  context.fillStyle = exhaust;
+  context.fill();
+  context.shadowBlur = 24;
 
   const bodyGradient = context.createLinearGradient(0, -22, 0, 18);
   bodyGradient.addColorStop(0, "#e4fdff");
@@ -1707,7 +1891,13 @@ function renderFrame(timestamp) {
     }
   }
 
+  if (gameState !== "paused" && gameState !== "menu" && gameState !== "intro") {
+    updateParticles(deltaTime);
+    levelTransitionRemaining = Math.max(0, levelTransitionRemaining - deltaTime);
+  }
+
   if (gameState !== "menu") {
+    drawArenaLighting();
     drawStaticObstacles();
     drawLevelFourSafeRoute();
     drawLevelThreeObstacles();
@@ -1723,8 +1913,10 @@ function renderFrame(timestamp) {
     } else {
       movingHazards.forEach(drawMovingHazard);
     }
+    drawParticles();
     drawPlayer();
     drawCollisionFeedback();
+    drawLevelTransition();
   }
 
   window.requestAnimationFrame(renderFrame);
@@ -1882,6 +2074,7 @@ function startLevel(level, resetRun) {
     score = 0;
     lives = getDifficultyConfig().lives;
     timeRemaining = getDifficultyConfig().timeSeconds;
+    particles.length = 0;
   }
   collectedOrbs = 0;
   scoreValue.textContent = String(score);
@@ -1891,6 +2084,7 @@ function startLevel(level, resetRun) {
   player.rotation = 0;
   player.animationTime = 0;
   hazardAnimationTime = 0;
+  levelTransitionRemaining = 0.48;
   resetPowerUps();
   hazardInvulnerabilityRemaining = currentLevel === 5 ? 1.2 : 0;
   initializeMovingHazards();
