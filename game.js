@@ -147,6 +147,15 @@ const laserBeamThickness = 8;
 const obstacleCycleDurations = { warning: 1.6, active: 4.8, inactive: 1.6 };
 const levelFourHazardCycleDurations = { warning: 2.5, active: 4.8, inactive: 2.2 };
 const levelFourRotatingBladeCount = 4;
+const powerUpDefinitions = {
+  speedBoost: { label: "SPEED BOOST", color: "#52e6ff", duration: 6 },
+  shield: { label: "SHIELD", color: "#73f5ca", duration: 6 },
+  slowMotion: { label: "SLOW MOTION", color: "#bd8cff", duration: 6 }
+};
+const powerUpSpawnInterval = 14;
+const powerUpInitialDelay = 6;
+const powerUpWorldLifetime = 9;
+const powerUpRetryDelay = 5;
 const levelThreeObstaclePatterns = [
   { lengthRatio: 0.26, speed: 0.86, phase: 0 },
   { lengthRatio: 0.21, speed: -0.62, phase: Math.PI * 0.5 }
@@ -172,6 +181,9 @@ let canvasHeight = 0;
 let previousFrameTime = 0;
 let hazardAnimationTime = 0;
 let hazardInvulnerabilityRemaining = 0;
+const activePowerUps = { speedBoost: 0, shield: 0, slowMotion: 0 };
+let availablePowerUp = null;
+let powerUpSpawnRemaining = powerUpInitialDelay;
 let score = 0;
 let lives = difficultyConfigs.normal.lives;
 let timeRemaining = difficultyConfigs.normal.timeSeconds;
@@ -306,18 +318,22 @@ function handleHazardCollision() {
     return;
   }
 
+  const shieldIsActive = activePowerUps.shield > 0;
   pressedKeys.forEach((key) => blockedMovementKeys.add(key));
   pressedKeys.clear();
 
-  lives = Math.max(0, lives - 1);
-  livesValue.textContent = String(lives);
+  if (!shieldIsActive) {
+    lives = Math.max(0, lives - 1);
+    livesValue.textContent = String(lives);
+  }
   placePlayerAtSafeStart();
   hazardInvulnerabilityRemaining = currentLevel >= 3 ? 0.9 : 0;
   collisionFeedback = true;
-  gameStatus.textContent = `${getLevelStatusText()} — HAZARD HIT / POSITION RESET`;
+  const collisionStatus = shieldIsActive ? "SHIELD ABSORBED HIT" : "HAZARD HIT";
+  gameStatus.textContent = `${getLevelStatusText()} — ${collisionStatus} / POSITION RESET`;
   gameContainer.classList.add("has-collision");
 
-  if (lives === 0) {
+  if (lives === 0 && !shieldIsActive) {
     finishGame("game-over", "You ran out of lives.");
   }
 }
@@ -658,8 +674,9 @@ function createOrb(avoidNearby, orbitalSlot = 0) {
 function updateOrbs(deltaTime) {
   const speedMultiplier = getDifficultyConfig().orbSpeedMultiplier
     * getLevelConfig().orbSpeedMultiplier;
+  const slowMotionScale = activePowerUps.slowMotion > 0 ? 0.45 : 1;
   for (const orb of orbs) {
-    orb.angle += orb.angularSpeed * speedMultiplier * deltaTime;
+    orb.angle += orb.angularSpeed * speedMultiplier * deltaTime * slowMotionScale;
     orb.animationTime += deltaTime;
     updateOrbPosition(orb);
   }
@@ -684,6 +701,168 @@ function collectOrbs() {
       }
     }
   }
+}
+
+function getPowerUpClearance(powerUp) {
+  let clearance = Math.hypot(powerUp.x - player.x, powerUp.y - player.y)
+    - player.radius
+    - powerUp.radius;
+  clearance = Math.min(
+    clearance,
+    Math.hypot(powerUp.x - canvasWidth / 2, powerUp.y - canvasHeight / 2)
+      - getHazardRadius()
+      - powerUp.radius
+  );
+
+  for (const obstacle of getStaticObstacles()) {
+    clearance = Math.min(
+      clearance,
+      distanceFromPointToObstacle(powerUp.x, powerUp.y, obstacle) - powerUp.radius
+    );
+  }
+  for (const orb of orbs) {
+    clearance = Math.min(
+      clearance,
+      Math.hypot(powerUp.x - orb.x, powerUp.y - orb.y) - powerUp.radius - orb.radius
+    );
+  }
+  for (const hazard of movingHazards) {
+    clearance = Math.min(
+      clearance,
+      Math.hypot(powerUp.x - hazard.x, powerUp.y - hazard.y) - powerUp.radius - hazard.radius
+    );
+  }
+
+  const activeSegments = currentLevel === 3 && getLevelThreeObstaclePhase() === "active"
+    ? getLevelThreeObstacleSegments()
+    : currentLevel === 4 && getLevelFourHazardPhase() === "active"
+      ? getLevelFourRotatingBladeSegments()
+      : [];
+  for (const segment of activeSegments) {
+    clearance = Math.min(
+      clearance,
+      distanceFromPointToSegment(
+        powerUp.x,
+        powerUp.y,
+        segment.startX,
+        segment.startY,
+        segment.endX,
+        segment.endY
+      ) - powerUp.radius - segment.thickness / 2
+    );
+  }
+
+  return clearance;
+}
+
+function createPowerUp() {
+  const powerUpTypes = Object.keys(powerUpDefinitions);
+  const type = powerUpTypes[Math.floor(Math.random() * powerUpTypes.length)];
+  const size = Math.min(canvasWidth, canvasHeight);
+  const margin = player.radius + 22;
+  let bestPowerUp = null;
+  let bestClearance = -Infinity;
+
+  for (let attempt = 0; attempt < 28; attempt += 1) {
+    let x;
+    let y;
+    if (currentLevel === 4) {
+      const angle = Math.random() * Math.PI * 2;
+      const laneRadius = getLevelFourLaneRadius() + randomBetween(-size * 0.012, size * 0.012);
+      x = canvasWidth / 2 + Math.cos(angle) * laneRadius;
+      y = canvasHeight / 2 + Math.sin(angle) * laneRadius;
+    } else {
+      x = randomBetween(margin, Math.max(margin, canvasWidth - margin));
+      y = randomBetween(margin, Math.max(margin, canvasHeight - margin));
+    }
+
+    const powerUp = {
+      x,
+      y,
+      radius: 16,
+      type,
+      remaining: powerUpWorldLifetime
+    };
+    const clearance = getPowerUpClearance(powerUp);
+    if (clearance > bestClearance) {
+      bestPowerUp = powerUp;
+      bestClearance = clearance;
+    }
+    if (clearance > 18) {
+      return powerUp;
+    }
+  }
+
+  return bestPowerUp;
+}
+
+function updatePowerUpHud() {
+  let hasActivePowerUp = false;
+  Object.entries(powerUpHudElements).forEach(([type, elements]) => {
+    const seconds = Math.ceil(activePowerUps[type]);
+    elements.status.hidden = seconds === 0;
+    if (seconds > 0) {
+      hasActivePowerUp = true;
+      const durationText = `${seconds}S`;
+      if (elements.duration.textContent !== durationText) {
+        elements.duration.textContent = durationText;
+      }
+    }
+  });
+  powerUpHud.hidden = !hasActivePowerUp;
+}
+
+function resetPowerUps() {
+  Object.keys(activePowerUps).forEach((type) => {
+    activePowerUps[type] = 0;
+  });
+  availablePowerUp = null;
+  powerUpSpawnRemaining = powerUpInitialDelay;
+  updatePowerUpHud();
+}
+
+function updatePowerUps(deltaTime) {
+  Object.keys(activePowerUps).forEach((type) => {
+    activePowerUps[type] = Math.max(0, activePowerUps[type] - deltaTime);
+  });
+
+  if (availablePowerUp) {
+    availablePowerUp.remaining -= deltaTime;
+    if (availablePowerUp.remaining <= 0) {
+      availablePowerUp = null;
+      powerUpSpawnRemaining = powerUpRetryDelay;
+    }
+  } else {
+    powerUpSpawnRemaining -= deltaTime;
+    if (powerUpSpawnRemaining <= 0) {
+      availablePowerUp = createPowerUp();
+      if (availablePowerUp) {
+        powerUpSpawnRemaining = 0;
+      } else {
+        powerUpSpawnRemaining = powerUpRetryDelay;
+      }
+    }
+  }
+
+  updatePowerUpHud();
+}
+
+function collectPowerUp() {
+  if (!availablePowerUp) {
+    return;
+  }
+
+  const pickupDistance = player.radius + availablePowerUp.radius;
+  if (Math.hypot(player.x - availablePowerUp.x, player.y - availablePowerUp.y) > pickupDistance) {
+    return;
+  }
+
+  const definition = powerUpDefinitions[availablePowerUp.type];
+  activePowerUps[availablePowerUp.type] = definition.duration;
+  availablePowerUp = null;
+  powerUpSpawnRemaining = powerUpSpawnInterval;
+  gameStatus.textContent = `${getLevelStatusText()} — ${definition.label} ACTIVE`;
+  updatePowerUpHud();
 }
 
 function drawOrb(orb) {
@@ -721,6 +900,76 @@ function drawOrb(orb) {
   context.lineWidth = 1;
   context.strokeStyle = orb.palette.halo;
   context.stroke();
+  context.restore();
+}
+
+function drawPowerUp(powerUp) {
+  const definition = powerUpDefinitions[powerUp.type];
+  const pulse = 1 + Math.sin(hazardAnimationTime * 5) * 0.1;
+  const radius = powerUp.radius * pulse;
+
+  context.save();
+  context.translate(powerUp.x, powerUp.y);
+  context.rotate(Math.sin(hazardAnimationTime * 0.8) * 0.08);
+  context.shadowColor = definition.color;
+  context.shadowBlur = 20;
+  context.beginPath();
+  context.arc(0, 0, radius * 1.45, 0, Math.PI * 2);
+  context.setLineDash([4, 5]);
+  context.lineWidth = 1.5;
+  context.strokeStyle = definition.color;
+  context.stroke();
+  context.setLineDash([]);
+
+  const core = context.createRadialGradient(-5, -6, 1, 0, 0, radius);
+  core.addColorStop(0, "#ffffff");
+  core.addColorStop(0.35, definition.color);
+  core.addColorStop(1, "rgba(8, 20, 36, 0.96)");
+  context.beginPath();
+  context.arc(0, 0, radius, 0, Math.PI * 2);
+  context.fillStyle = core;
+  context.fill();
+  context.lineWidth = 1.5;
+  context.strokeStyle = "#ffffff";
+  context.stroke();
+  context.shadowBlur = 0;
+  context.strokeStyle = "#ffffff";
+  context.fillStyle = "rgba(255, 255, 255, 0.9)";
+  context.lineWidth = 2.2;
+
+  if (powerUp.type === "speedBoost") {
+    context.beginPath();
+    context.moveTo(2, -10);
+    context.lineTo(-6, 1);
+    context.lineTo(-1, 1);
+    context.lineTo(-3, 9);
+    context.lineTo(7, -3);
+    context.lineTo(2, -3);
+    context.closePath();
+    context.fill();
+  } else if (powerUp.type === "shield") {
+    context.beginPath();
+    context.moveTo(0, -10);
+    context.lineTo(8, -6);
+    context.lineTo(7, 2);
+    context.quadraticCurveTo(5, 8, 0, 10);
+    context.quadraticCurveTo(-5, 8, -7, 2);
+    context.lineTo(-8, -6);
+    context.closePath();
+    context.fillStyle = "rgba(255, 255, 255, 0.22)";
+    context.fill();
+    context.stroke();
+  } else {
+    context.beginPath();
+    context.arc(0, 0, 8, 0, Math.PI * 2);
+    context.stroke();
+    context.beginPath();
+    context.moveTo(0, 0);
+    context.lineTo(0, -5);
+    context.moveTo(0, 0);
+    context.lineTo(4, 2);
+    context.stroke();
+  }
   context.restore();
 }
 
@@ -1127,7 +1376,8 @@ function resizeCanvas() {
 }
 
 function updatePlayer(deltaTime) {
-  const movementSpeed = getDifficultyConfig().movementSpeed;
+  const boostScale = activePowerUps.speedBoost > 0 ? 1.45 : 1;
+  const movementSpeed = getDifficultyConfig().movementSpeed * boostScale;
   const horizontal = Number(pressedKeys.has("d") || pressedKeys.has("ArrowRight"))
     - Number(pressedKeys.has("a") || pressedKeys.has("ArrowLeft"));
   const vertical = Number(pressedKeys.has("s") || pressedKeys.has("ArrowDown"))
@@ -1171,12 +1421,25 @@ function updatePlayer(deltaTime) {
 function drawPlayer() {
   const bob = Math.sin(player.animationTime * 4) * 1.5;
   const corePulse = 0.75 + Math.sin(player.animationTime * 5) * 0.12;
+  const activePowerUpType = Object.keys(activePowerUps).find(
+    (type) => activePowerUps[type] > 0
+  );
 
   context.save();
   context.translate(player.x, player.y + bob);
   context.rotate(player.rotation);
-  context.shadowColor = "#33dfff";
+  context.shadowColor = activePowerUpType
+    ? powerUpDefinitions[activePowerUpType].color
+    : "#33dfff";
   context.shadowBlur = 24;
+
+  if (activePowerUps.shield > 0) {
+    context.beginPath();
+    context.arc(0, 0, player.radius + 8, 0, Math.PI * 2);
+    context.strokeStyle = "rgba(115, 245, 202, 0.82)";
+    context.lineWidth = 2;
+    context.stroke();
+  }
 
   const bodyGradient = context.createLinearGradient(0, -22, 0, 18);
   bodyGradient.addColorStop(0, "#e4fdff");
@@ -1235,10 +1498,13 @@ function renderFrame(timestamp) {
     if (timeRemaining === 0) {
       finishGame("game-over", "Time ran out.");
     } else {
+      updatePowerUps(deltaTime);
       updatePlayer(deltaTime);
+      const slowMotionScale = activePowerUps.slowMotion > 0 ? 0.45 : 1;
       hazardAnimationTime += deltaTime
         * getDifficultyConfig().hazardSpeedMultiplier
-        * getLevelConfig().hazardSpeedMultiplier;
+        * getLevelConfig().hazardSpeedMultiplier
+        * slowMotionScale;
       updateMovingHazards();
       hazardInvulnerabilityRemaining = Math.max(
         0,
@@ -1252,6 +1518,9 @@ function renderFrame(timestamp) {
       } else {
         updateOrbs(deltaTime);
         collectOrbs();
+        if (gameState === "playing") {
+          collectPowerUp();
+        }
       }
     }
   }
@@ -1261,6 +1530,9 @@ function renderFrame(timestamp) {
     drawLevelFourSafeRoute();
     drawLevelThreeObstacles();
     orbs.forEach(drawOrb);
+    if (availablePowerUp) {
+      drawPowerUp(availablePowerUp);
+    }
     drawHazard();
     drawRotatingLasers();
     if (currentLevel === 4) {
@@ -1293,6 +1565,21 @@ const gameStatus = document.getElementById("game-status");
 const scoreValue = document.getElementById("score-value");
 const timerValue = document.getElementById("timer-value");
 const livesValue = document.getElementById("lives-value");
+const powerUpHud = document.getElementById("powerup-hud");
+const powerUpHudElements = {
+  speedBoost: {
+    status: document.getElementById("speed-boost-status"),
+    duration: document.getElementById("speed-boost-duration")
+  },
+  shield: {
+    status: document.getElementById("shield-status"),
+    duration: document.getElementById("shield-duration")
+  },
+  slowMotion: {
+    status: document.getElementById("slow-motion-status"),
+    duration: document.getElementById("slow-motion-duration")
+  }
+};
 const gameStateOverlay = document.getElementById("game-state-overlay");
 const levelIntroDialog = document.getElementById("level-intro-dialog");
 const stateTitle = document.getElementById("state-title");
@@ -1421,6 +1708,7 @@ function startLevel(level, resetRun) {
   player.rotation = 0;
   player.animationTime = 0;
   hazardAnimationTime = 0;
+  resetPowerUps();
   hazardInvulnerabilityRemaining = 0;
   initializeMovingHazards();
   collisionFeedback = false;

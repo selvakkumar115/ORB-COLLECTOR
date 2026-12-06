@@ -39,6 +39,17 @@
         </div>
       </div>
       <p class="game-status" id="game-status" role="status">LEVEL 1 / ORB TRAINING</p>
+      <div class="powerup-hud" id="powerup-hud" aria-label="Active power-ups" hidden>
+        <span class="powerup-hud__item" data-power-up="speedBoost" id="speed-boost-status" hidden>
+          <span>SPEED BOOST</span><strong id="speed-boost-duration">6S</strong>
+        </span>
+        <span class="powerup-hud__item" data-power-up="shield" id="shield-status" hidden>
+          <span>SHIELD</span><strong id="shield-duration">6S</strong>
+        </span>
+        <span class="powerup-hud__item" data-power-up="slowMotion" id="slow-motion-status" hidden>
+          <span>SLOW MOTION</span><strong id="slow-motion-duration">6S</strong>
+        </span>
+      </div>
       <div class="game-actions">
         <button class="game-action-button" id="pause-button" type="button">PAUSE</button>
         <button class="game-action-button" id="restart-button" type="button">RESTART</button>
@@ -126,7 +137,7 @@
         </div>
         <h2 id="dialog-title"></h2>
         <div class="dialog-content" id="how-to-play-content" hidden>
-          <p class="dialog-description">Choose Easy, Normal, or Hard in Level Select; each changes movement, orb and hazard speeds, the timer, and lives. Move with W, A, S, D or the arrow keys. Orb Training requires 10 single targets, Cyber Drift requires 15 collections, Orb Storm requires 20, and Hazard Zone requires 25. Every collection adds 10 points. Avoid central, moving, rotating, and timed hazards. Complete each level to unlock the next; Level 5 remains a preview. Press P to pause, then use RESUME to continue.</p>
+          <p class="dialog-description">Choose Easy, Normal, or Hard in Level Select; each changes movement, orb and hazard speeds, the timer, and lives. Move with W, A, S, D or the arrow keys. Orb Training requires 10 single targets, Cyber Drift requires 15 collections, Orb Storm requires 20, and Hazard Zone requires 25. Every collection adds 10 points. Collect glowing power-ups for temporary speed, shield, or slow-motion effects. Avoid central, moving, rotating, and timed hazards. Complete each level to unlock the next; Level 5 remains a preview. Press P to pause, then use RESUME to continue.</p>
         </div>
         <div class="dialog-content" id="level-select-content" hidden>
           <section class="difficulty-picker" aria-labelledby="difficulty-title">

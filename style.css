@@ -215,6 +215,59 @@ body {
   text-shadow: 0 0 1rem rgba(255, 65, 111, 0.7);
 }
 
+.powerup-hud[hidden],
+.powerup-hud__item[hidden] {
+  display: none;
+}
+
+.powerup-hud {
+  position: absolute;
+  top: 6.35rem;
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.powerup-hud__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid rgba(94, 185, 225, 0.32);
+  border-radius: 999px;
+  padding: 0.35rem 0.65rem;
+  background: rgba(5, 12, 23, 0.9);
+  color: #d7edfa;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.powerup-hud__item[data-power-up="speedBoost"] {
+  border-color: rgba(82, 230, 255, 0.58);
+  box-shadow: 0 0 0.9rem rgba(82, 230, 255, 0.16);
+}
+
+.powerup-hud__item[data-power-up="shield"] {
+  border-color: rgba(115, 245, 202, 0.58);
+  box-shadow: 0 0 0.9rem rgba(115, 245, 202, 0.14);
+}
+
+.powerup-hud__item[data-power-up="slowMotion"] {
+  border-color: rgba(189, 140, 255, 0.58);
+  box-shadow: 0 0 0.9rem rgba(189, 140, 255, 0.15);
+}
+
+.powerup-hud__item strong {
+  color: #ffffff;
+  font-size: 0.68rem;
+}
+
 .game-actions {
   position: absolute;
   top: 1.4rem;
@@ -934,6 +987,10 @@ h1 span {
     top: 8.8rem;
   }
 
+  .powerup-hud {
+    top: 10.1rem;
+  }
+
   .game-actions {
     top: auto;
     right: 1.5rem;
@@ -976,6 +1033,11 @@ h1 span {
     left: 50%;
     font-size: 0.56rem;
     white-space: nowrap;
+  }
+
+  .powerup-hud {
+    top: 10.1rem;
+    max-width: calc(100% - 1rem);
   }
 
   .hud-stats {
