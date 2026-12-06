@@ -9,7 +9,7 @@ const player = {
   x: 0,
   y: 0,
   radius: 24,
-  hitboxRadius: 18,
+  hitboxRadius: 16,
   rotation: 0,
   animationTime: 0,
   velocityX: 0,
@@ -18,36 +18,36 @@ const player = {
 const difficultyConfigs = {
   easy: {
     label: "EASY",
-    movementSpeed: 360,
-    orbSpeedMultiplier: 0.7,
-    hazardSpeedMultiplier: 0.7,
-    centralHazardScale: 0.82,
-    movingHazardScale: 0.85,
-    timeSeconds: 120,
+    movementSpeed: 390,
+    orbSpeedMultiplier: 0.6,
+    hazardSpeedMultiplier: 0.35,
+    centralHazardScale: 0.72,
+    movingHazardScale: 0.75,
+    timeSeconds: 180,
     lives: 5,
-    description: "120 seconds · 5 lives · quicker movement, slower orbs, and smaller, slower hazards."
+    description: "180 seconds · 5 lives · faster movement with very slow, smaller hazards."
   },
   normal: {
     label: "NORMAL",
-    movementSpeed: 320,
-    orbSpeedMultiplier: 0.9,
-    hazardSpeedMultiplier: 0.9,
-    centralHazardScale: 0.92,
-    movingHazardScale: 0.92,
-    timeSeconds: 120,
+    movementSpeed: 350,
+    orbSpeedMultiplier: 0.78,
+    hazardSpeedMultiplier: 0.5,
+    centralHazardScale: 0.82,
+    movingHazardScale: 0.85,
+    timeSeconds: 180,
     lives: 5,
-    description: "120 seconds · 5 lives · steady movement with reduced orb and hazard speeds."
+    description: "180 seconds · 5 lives · steady movement and reduced hazard speeds."
   },
   hard: {
     label: "HARD",
-    movementSpeed: 280,
-    orbSpeedMultiplier: 1.1,
-    hazardSpeedMultiplier: 1.1,
-    centralHazardScale: 1.04,
-    movingHazardScale: 1.05,
-    timeSeconds: 90,
-    lives: 3,
-    description: "90 seconds · 3 lives · faster orbs and hazards with less forgiving movement."
+    movementSpeed: 310,
+    orbSpeedMultiplier: 0.95,
+    hazardSpeedMultiplier: 0.7,
+    centralHazardScale: 0.92,
+    movingHazardScale: 0.95,
+    timeSeconds: 180,
+    lives: 5,
+    description: "180 seconds · 5 lives · brisker hazards while keeping fair movement."
   }
 };
 const orbPalette = [
@@ -61,137 +61,135 @@ const levelConfigs = {
   1: {
     name: "ORB TRAINING",
     eyebrow: "LEVEL 01 / TRAINING SIMULATION",
-    objective: "OBJECTIVE: COLLECT 10 ORBS",
+    objective: "OBJECTIVE: COLLECT 5 ORBS",
     startLabel: "START TRAINING",
     orbCount: 1,
-    collectionGoal: 10,
-    orbSpeedMultiplier: 1,
-    hazardSpeedMultiplier: 1,
+    collectionGoal: 5,
+    orbSpeedMultiplier: 0.65,
+    hazardSpeedMultiplier: 0.35,
     instructions: [
       "Move with W, A, S, D or the arrow keys.",
       "Collect the single orbiting orb; a new target appears after each collection.",
-      "Avoid the central hazard and two static barriers. Hazard hits cost one life."
+      "Avoid the central hazard and two static barriers. Hazards move very slowly."
     ],
     completionMessage: "Orb Training complete. Cyber Drift is ready."
   },
   2: {
     name: "CYBER DRIFT",
     eyebrow: "LEVEL 02 / SENTINEL SECTOR",
-    objective: "OBJECTIVE: COLLECT 15 ORBS",
+    objective: "OBJECTIVE: COLLECT 8 ORBS",
     startLabel: "START CYBER DRIFT",
     orbCount: 2,
-    collectionGoal: 15,
-    orbSpeedMultiplier: 0.9,
-    hazardSpeedMultiplier: 0.95,
+    collectionGoal: 8,
+    orbSpeedMultiplier: 0.6,
+    hazardSpeedMultiplier: 0.4,
     instructions: [
       "Move with W, A, S, D or the arrow keys.",
       "Collect both orbiting orbs; each target follows its own path and respawns when collected.",
-      "Avoid the central hazard, two static barriers, and one moving side-lane sentinel."
+      "Avoid the central hazard and two static barriers while collecting the slow targets."
     ],
     completionMessage: "Cyber Drift complete. All targets secured."
   },
   3: {
     name: "ORB STORM",
     eyebrow: "LEVEL 03 / LASER FIELD",
-    objective: "OBJECTIVE: COLLECT 20 ORBS",
+    objective: "OBJECTIVE: COLLECT 10 ORBS",
     startLabel: "START ORB STORM",
     orbCount: 4,
-    collectionGoal: 20,
-    orbSpeedMultiplier: 1.35,
-    hazardSpeedMultiplier: 1.35,
+    collectionGoal: 10,
+    orbSpeedMultiplier: 0.7,
+    hazardSpeedMultiplier: 0.4,
     instructions: [
       "Move with W, A, S, D or the arrow keys.",
-      "Collect four faster-moving orbiting orbs; each target respawns when collected.",
-      "Avoid the central hazard, two rotating lasers, and moving barriers; amber warnings precede their active windows."
+      "Collect four slowly moving orbiting orbs; each target respawns when collected.",
+      "Avoid one slow rotating laser and a short barrier that activates briefly, leaving wide safe areas."
     ],
     completionMessage: "Orb Storm complete. Hazard Zone is ready."
   },
   4: {
     name: "HAZARD ZONE",
     eyebrow: "LEVEL 04 / PERIMETER RUN",
-    objective: "OBJECTIVE: COLLECT 25 ORBS",
+    objective: "OBJECTIVE: COLLECT 12 ORBS",
     startLabel: "ENTER HAZARD ZONE",
     orbCount: 4,
-    collectionGoal: 25,
-    orbSpeedMultiplier: 1.6,
-    hazardSpeedMultiplier: 1.6,
+    collectionGoal: 12,
+    orbSpeedMultiplier: 0.75,
+    hazardSpeedMultiplier: 0.45,
     instructions: [
       "Move with W, A, S, D or the arrow keys.",
-      "Collect four rotating targets while following the narrow cyan perimeter route.",
-      "Two moving sentinels and three rotating blades activate in timed waves; amber marks the warning period."
+      "Collect four slowly moving targets while following the wide cyan perimeter route.",
+      "One slow sentinel and a single rotating blade activate briefly after a clear warning."
     ],
     completionMessage: "Hazard Zone complete. Ultimate Orb Challenge is ready."
   },
   5: {
     name: "ULTIMATE ORB CHALLENGE",
     eyebrow: "LEVEL 05 / FINAL ORB PROTOCOL",
-    objective: "OBJECTIVE: COLLECT 30 ORBS",
+    objective: "OBJECTIVE: COLLECT 15 ORBS",
     startLabel: "BEGIN FINAL CHALLENGE",
     orbCount: 5,
-    collectionGoal: 30,
-    orbSpeedMultiplier: 1.8,
-    hazardSpeedMultiplier: 1.85,
-    powerUpInitialDelay: 3,
-    powerUpSpawnInterval: 7,
-    powerUpWorldLifetime: 12,
-    powerUpRetryDelay: 3,
+    collectionGoal: 15,
+    orbSpeedMultiplier: 0.8,
+    hazardSpeedMultiplier: 0.5,
+    powerUpInitialDelay: 1.5,
+    powerUpSpawnInterval: 4,
+    powerUpWorldLifetime: 18,
+    powerUpRetryDelay: 1.5,
     instructions: [
       "Move with W, A, S, D or the arrow keys.",
-      "Collect five orbs while avoiding three moving hazards and three rotating lasers.",
-      "Patterns alternate between rotating barriers and sweeps; power-ups arrive sooner and more often."
+      "Collect five slowly moving orbs while avoiding one slow sentinel and one rotating laser.",
+      "A single rotating barrier activates briefly after a warning; life and shield power-ups appear often."
     ],
     completionMessage: "ULTIMATE ORB CHALLENGE COMPLETE. You conquered ORB COLLECTOR!"
   }
 };
-const movingHazardPaths = [
-  { centerX: 0.17, horizontalAmplitude: 0.05, verticalAmplitude: 0.11, speed: 0.68, phase: 0, color: "#44e5ff" }
-];
 const levelOrbPaths = [
-  { orbitRatio: 0.045, verticalScale: 0.72, angle: 0, angularSpeed: 0.65 },
-  { orbitRatio: 0.075, verticalScale: 1.08, angle: Math.PI * 0.65, angularSpeed: -0.8 },
-  { orbitRatio: 0.055, verticalScale: 0.92, angle: Math.PI * 1.1, angularSpeed: 0.9 },
-  { orbitRatio: 0.09, verticalScale: 0.8, angle: Math.PI * 1.55, angularSpeed: -1 }
+  { orbitRatio: 0.045, verticalScale: 0.72, angle: 0, angularSpeed: 0.4 },
+  { orbitRatio: 0.075, verticalScale: 1.08, angle: Math.PI * 0.65, angularSpeed: -0.45 },
+  { orbitRatio: 0.055, verticalScale: 0.92, angle: Math.PI * 1.1, angularSpeed: 0.5 },
+  { orbitRatio: 0.09, verticalScale: 0.8, angle: Math.PI * 1.55, angularSpeed: -0.55 }
 ];
 const levelFourOrbPaths = [
-  { anchorAngle: Math.PI * 0.25, orbitRatio: 0.018, verticalScale: 1, angle: 0.4, angularSpeed: 0.65 },
-  { anchorAngle: Math.PI * 0.75, orbitRatio: 0.018, verticalScale: 1, angle: Math.PI * 0.8, angularSpeed: -0.75 },
-  { anchorAngle: Math.PI * 1.25, orbitRatio: 0.018, verticalScale: 1, angle: Math.PI * 1.4, angularSpeed: 0.85 },
-  { anchorAngle: Math.PI * 1.75, orbitRatio: 0.018, verticalScale: 1, angle: Math.PI * 1.9, angularSpeed: -0.9 }
+  { anchorAngle: Math.PI * 0.25, orbitRatio: 0.018, verticalScale: 1, angle: 0.4, angularSpeed: 0.38 },
+  { anchorAngle: Math.PI * 0.75, orbitRatio: 0.018, verticalScale: 1, angle: Math.PI * 0.8, angularSpeed: -0.42 },
+  { anchorAngle: Math.PI * 1.25, orbitRatio: 0.018, verticalScale: 1, angle: Math.PI * 1.4, angularSpeed: 0.46 },
+  { anchorAngle: Math.PI * 1.75, orbitRatio: 0.018, verticalScale: 1, angle: Math.PI * 1.9, angularSpeed: -0.5 }
 ];
 const levelFourHazardPaths = [
-  { orbitRatio: 0.12, speed: 0.68, phase: 0, color: "#44e5ff", radius: 15 },
-  { orbitRatio: 0.14, speed: -0.78, phase: Math.PI * 0.55, color: "#ffb44d", radius: 16 }
+  { orbitRatio: 0.12, speed: 0.32, phase: 0, color: "#44e5ff", radius: 13 }
 ];
 const levelFiveOrbPaths = [
-  { orbitRatio: 0.052, verticalScale: 0.78, angle: 0.3, angularSpeed: 0.9 },
-  { orbitRatio: 0.064, verticalScale: 1.05, angle: Math.PI * 0.42, angularSpeed: -0.98 },
-  { orbitRatio: 0.071, verticalScale: 0.86, angle: Math.PI * 0.86, angularSpeed: 1.05 },
-  { orbitRatio: 0.058, verticalScale: 1.12, angle: Math.PI * 1.3, angularSpeed: -1.15 },
-  { orbitRatio: 0.082, verticalScale: 0.92, angle: Math.PI * 1.72, angularSpeed: 1.22 }
+  { orbitRatio: 0.052, verticalScale: 0.78, angle: 0.3, angularSpeed: 0.48 },
+  { orbitRatio: 0.064, verticalScale: 1.05, angle: Math.PI * 0.42, angularSpeed: -0.52 },
+  { orbitRatio: 0.071, verticalScale: 0.86, angle: Math.PI * 0.86, angularSpeed: 0.56 },
+  { orbitRatio: 0.058, verticalScale: 1.12, angle: Math.PI * 1.3, angularSpeed: -0.6 },
+  { orbitRatio: 0.082, verticalScale: 0.92, angle: Math.PI * 1.72, angularSpeed: 0.64 }
 ];
-const levelFiveHazardPaths = [...levelFourHazardPaths, ...movingHazardPaths];
-const laserBeamCount = 2;
+const levelFiveHazardPaths = [levelFourHazardPaths[0]];
+const laserBeamCount = 1;
 const laserBeamThickness = 6;
-const obstacleCycleDurations = { warning: 2.5, active: 3, inactive: 3.5 };
-const levelFourHazardCycleDurations = { warning: 3, active: 3, inactive: 4 };
-const levelFourRotatingBladeCount = 3;
-const levelFiveHazardCycleDurations = { warning: 3, active: 3, inactive: 5 };
-const levelFiveLaserBeamCount = 3;
+const obstacleCycleDurations = { warning: 4.5, active: 1.5, inactive: 10 };
+const levelFourHazardCycleDurations = { warning: 5, active: 1.5, inactive: 10 };
+const levelFourRotatingBladeCount = 1;
+const levelFiveHazardCycleDurations = { warning: 5, active: 2, inactive: 12 };
+const levelFiveLaserBeamCount = 1;
 const levelFiveObstaclePatterns = [
-  { type: "rotating", lengthRatio: 0.21, speed: 0.62, phase: 0 }
+  { lengthRatio: 0.13, speed: 0.2, phase: 0 }
 ];
 const powerUpDefinitions = {
   speedBoost: { label: "SPEED BOOST", color: "#52e6ff", duration: 9 },
-  shield: { label: "SHIELD", color: "#73f5ca", duration: 9 },
+  shield: { label: "SHIELD", color: "#73f5ca", duration: 15 },
+  health: { label: "LIFE RESTORED", color: "#ff7ad9" },
   slowMotion: { label: "SLOW MOTION", color: "#bd8cff", duration: 9 }
 };
-const powerUpSpawnInterval = 10;
-const powerUpInitialDelay = 4;
-const powerUpWorldLifetime = 12;
-const powerUpRetryDelay = 3;
+const powerUpSpawnInterval = 6;
+const powerUpInitialDelay = 2.5;
+const powerUpWorldLifetime = 16;
+const powerUpRetryDelay = 2;
 const levelThreeObstaclePatterns = [
-  { lengthRatio: 0.24, speed: 0.62, phase: 0 }
+  { lengthRatio: 0.14, speed: 0.2, phase: 0 }
 ];
+const maxLives = 5;
 const levelProgressionRules = [
   { id: 1, unlockAfter: null, playable: true },
   { id: 2, unlockAfter: 1, playable: true },
@@ -240,11 +238,11 @@ function getLevelStatusText() {
 }
 
 function getLevelFourLaneRadius() {
-  return Math.min(canvasWidth, canvasHeight) * 0.4;
+  return Math.min(canvasWidth, canvasHeight) * 0.38;
 }
 
 function getLevelFourRouteWidth() {
-  return Math.min(canvasWidth, canvasHeight) * 0.065;
+  return Math.min(canvasWidth, canvasHeight) * 0.13;
 }
 
 function renderDifficultySelection() {
@@ -436,14 +434,14 @@ function getRotatingLaserSegments() {
 
   const isFinalLevel = currentLevel === 5;
   const beamCount = isFinalLevel ? levelFiveLaserBeamCount : laserBeamCount;
-  const angularSpeed = isFinalLevel ? 1.45 : 1.1;
+  const angularSpeed = isFinalLevel ? 0.38 : 0.3;
   const beamColors = isFinalLevel
     ? ["#ff4f86", "#55e8ff", "#ffc759", "#a57bff", "#ff8c56"]
     : ["#ff4f86", "#55e8ff", "#ffc759"];
   const centerX = canvasWidth / 2;
   const centerY = canvasHeight / 2;
   const startRadius = getHazardRadius() * 0.82;
-  const beamLength = Math.hypot(canvasWidth, canvasHeight);
+  const beamLength = Math.hypot(canvasWidth, canvasHeight) * (isFinalLevel ? 0.72 : 0.62);
   const thickness = laserBeamThickness
     * getDifficultyConfig().movingHazardScale
     * (isFinalLevel ? 1.2 : 1);
@@ -496,7 +494,7 @@ function getLevelFourRotatingBladeSegments() {
   );
 
   return Array.from({ length: levelFourRotatingBladeCount }, (_, index) => {
-    const angle = hazardAnimationTime * 0.96 + (index / levelFourRotatingBladeCount) * Math.PI * 2;
+    const angle = hazardAnimationTime * 0.22 + (index / levelFourRotatingBladeCount) * Math.PI * 2;
     return {
       startX: centerX + Math.cos(angle) * startRadius,
       startY: centerY + Math.sin(angle) * startRadius,
@@ -530,51 +528,22 @@ function getLevelFiveObstacleSegments() {
     return [];
   }
 
-  const { warning, active, inactive } = levelFiveHazardCycleDurations;
-  const cycleDuration = warning + active + inactive;
-  const patternIndex = Math.floor(hazardAnimationTime / cycleDuration) % 2;
   const size = Math.min(canvasWidth, canvasHeight);
-
-  if (patternIndex === 0) {
-    const centerX = canvasWidth / 2;
-    const centerY = canvasHeight / 2;
-    return levelFiveObstaclePatterns.map((pattern) => {
-      const angle = hazardAnimationTime * pattern.speed + pattern.phase;
-      const halfLength = size * pattern.lengthRatio;
-      const offsetX = Math.cos(angle) * halfLength;
-      const offsetY = Math.sin(angle) * halfLength;
-      return {
-        startX: centerX - offsetX,
-        startY: centerY - offsetY,
-        endX: centerX + offsetX,
-        endY: centerY + offsetY,
-        thickness: clamp(size * 0.022, 10, 16),
-        pattern: "rotating"
-      };
-    });
-  }
-
-  const horizontalY = canvasHeight * (0.5 + Math.sin(hazardAnimationTime * 0.74) * 0.22);
-  const verticalX = canvasWidth * (0.5 + Math.cos(hazardAnimationTime * 0.61) * 0.22);
-  const thickness = clamp(size * 0.02, 9, 15);
-  return [
-    {
-      startX: canvasWidth * 0.12,
-      startY: horizontalY,
-      endX: canvasWidth * 0.88,
-      endY: horizontalY,
-      thickness,
-      pattern: "sweeping"
-    },
-    {
-      startX: verticalX,
-      startY: canvasHeight * 0.12,
-      endX: verticalX,
-      endY: canvasHeight * 0.88,
-      thickness,
-      pattern: "sweeping"
-    }
-  ];
+  const centerX = canvasWidth / 2;
+  const centerY = canvasHeight / 2;
+  return levelFiveObstaclePatterns.map((pattern) => {
+    const angle = hazardAnimationTime * pattern.speed + pattern.phase;
+    const halfLength = size * pattern.lengthRatio;
+    const offsetX = Math.cos(angle) * halfLength;
+    const offsetY = Math.sin(angle) * halfLength;
+    return {
+      startX: centerX - offsetX,
+      startY: centerY - offsetY,
+      endX: centerX + offsetX,
+      endY: centerY + offsetY,
+      thickness: clamp(size * 0.014, 8, 11)
+    };
+  });
 }
 
 function getStaticObstacles() {
@@ -639,19 +608,8 @@ function getLevelThreeObstacleSegments() {
       startY: centerY - offsetY,
       endX: centerX + offsetX,
       endY: centerY + offsetY,
-      thickness: clamp(size * 0.018, 8, 14),
-      pattern: "rotating"
+      thickness: clamp(size * 0.018, 8, 14)
     };
-  });
-  const sweepY = canvasHeight * (0.54 + Math.sin(hazardAnimationTime * 0.72) * 0.08);
-
-  segments.push({
-    startX: canvasWidth * 0.12,
-    startY: sweepY,
-    endX: canvasWidth * 0.88,
-    endY: sweepY,
-    thickness: clamp(size * 0.02, 10, 16),
-    pattern: "sweeping"
   });
   return segments;
 }
@@ -985,9 +943,10 @@ function getPowerUpClearance(powerUp) {
 }
 
 function createPowerUp() {
-  const powerUpTypes = currentLevel === 5 && lives <= 1
-    ? ["shield", "shield", "speedBoost", "slowMotion"]
-    : Object.keys(powerUpDefinitions);
+  const hasRoomForLife = lives < maxLives;
+  const powerUpTypes = hasRoomForLife
+    ? ["health", "health", "shield", "shield", "shield", "speedBoost", "slowMotion"]
+    : ["shield", "shield", "speedBoost", "slowMotion"];
   const type = powerUpTypes[Math.floor(Math.random() * powerUpTypes.length)];
   const size = Math.min(canvasWidth, canvasHeight);
   const margin = player.radius + 22;
@@ -1091,6 +1050,25 @@ function collectPowerUp() {
 
   const definition = powerUpDefinitions[availablePowerUp.type];
   playPowerUpSound(availablePowerUp.type);
+  if (availablePowerUp.type === "health") {
+    lives = Math.min(maxLives, lives + 1);
+    livesValue.textContent = String(lives);
+    emitParticleBurst(
+      availablePowerUp.x,
+      availablePowerUp.y,
+      ["#ff7ad9", "#ffffff", "#73f5ca"],
+      20,
+      65,
+      185,
+      0.32,
+      0.72
+    );
+    gameStatus.textContent = `${getLevelStatusText()} — ${definition.label}`;
+    availablePowerUp = null;
+    powerUpSpawnRemaining = getLevelConfig().powerUpSpawnInterval || powerUpSpawnInterval;
+    return;
+  }
+
   activePowerUps[availablePowerUp.type] = definition.duration;
   availablePowerUp = null;
   powerUpSpawnRemaining = getLevelConfig().powerUpSpawnInterval || powerUpSpawnInterval;
@@ -1196,6 +1174,9 @@ function drawPowerUp(powerUp) {
     context.fillStyle = "rgba(255, 255, 255, 0.22)";
     context.fill();
     context.stroke();
+  } else if (powerUp.type === "health") {
+    context.fillRect(-2, -8, 4, 16);
+    context.fillRect(-8, -2, 16, 4);
   } else {
     context.beginPath();
     context.arc(0, 0, 8, 0, Math.PI * 2);
@@ -1254,9 +1235,7 @@ function drawLevelThreeObstacles() {
   }[phase];
 
   getLevelThreeObstacleSegments().forEach((segment) => {
-    const color = segment.pattern === "sweeping" && phase === "active"
-      ? "#55e8ff"
-      : phaseStyle.color;
+    const color = phaseStyle.color;
     context.save();
     context.globalAlpha = phaseStyle.alpha;
     context.lineCap = "round";
@@ -1396,9 +1375,7 @@ function drawLevelFiveObstacles() {
   }[phase];
 
   getLevelFiveObstacleSegments().forEach((segment) => {
-    const color = phase === "active" && segment.pattern === "sweeping"
-      ? "#ff9f59"
-      : phaseStyle.color;
+    const color = phaseStyle.color;
     context.save();
     context.globalAlpha = phaseStyle.alpha;
     context.lineCap = "round";
@@ -1431,7 +1408,7 @@ function drawLevelFiveObstacles() {
     context.fillStyle = "#ffe4a0";
     context.font = "700 12px Consolas, 'Courier New', monospace";
     context.textAlign = "center";
-    context.fillText("WARNING — OBSTACLE PATTERN SHIFT", canvasWidth / 2, canvasHeight * 0.14);
+    context.fillText("WARNING — ROTATING BARRIER ARMING", canvasWidth / 2, canvasHeight * 0.14);
     context.restore();
   }
 }
@@ -1606,15 +1583,11 @@ function updateMovingHazards() {
 
 function initializeMovingHazards() {
   movingHazards.length = 0;
-  if (currentLevel !== 2 && currentLevel !== 4 && currentLevel !== 5) {
+  if (currentLevel !== 4 && currentLevel !== 5) {
     return;
   }
 
-  const paths = currentLevel === 5
-    ? levelFiveHazardPaths
-    : currentLevel === 4
-      ? levelFourHazardPaths
-      : movingHazardPaths;
+  const paths = currentLevel === 5 ? levelFiveHazardPaths : levelFourHazardPaths;
   paths.forEach((path) => {
     movingHazards.push({
       ...path,
@@ -2278,7 +2251,7 @@ function playPowerUpSound(type) {
   if (!audioContext || audioContext.state !== "running" || !soundEnabled) {
     return;
   }
-  const startingNotes = { speedBoost: 67, shield: 72, slowMotion: 64 };
+  const startingNotes = { speedBoost: 67, shield: 72, health: 79, slowMotion: 64 };
   const firstNote = startingNotes[type];
   const now = audioContext.currentTime + 0.01;
   [0, 4, 7].forEach((interval, index) => {

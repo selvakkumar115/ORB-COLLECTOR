@@ -31,7 +31,7 @@
         </div>
         <div class="hud-stat">
           <span class="hud-stat__label">TIME</span>
-          <strong><span id="timer-value">120</span><span class="hud-stat__suffix">S</span></strong>
+          <strong><span id="timer-value">180</span><span class="hud-stat__suffix">S</span></strong>
         </div>
         <div class="hud-stat">
           <span class="hud-stat__label">LIVES</span>
@@ -44,7 +44,7 @@
           <span>SPEED BOOST</span><strong id="speed-boost-duration">9S</strong>
         </span>
         <span class="powerup-hud__item" data-power-up="shield" id="shield-status" hidden>
-          <span>SHIELD</span><strong id="shield-duration">9S</strong>
+          <span>SHIELD</span><strong id="shield-duration">15S</strong>
         </span>
         <span class="powerup-hud__item" data-power-up="slowMotion" id="slow-motion-status" hidden>
           <span>SLOW MOTION</span><strong id="slow-motion-duration">9S</strong>
@@ -88,12 +88,12 @@
       <div class="level-intro-panel">
         <p class="state-eyebrow" id="level-intro-eyebrow">LEVEL 01 <span>/</span> TRAINING SIMULATION</p>
         <h2 id="level-intro-title">ORB TRAINING</h2>
-        <p class="level-intro-objective" id="level-intro-objective">OBJECTIVE: COLLECT 10 ORBS</p>
+        <p class="level-intro-objective" id="level-intro-objective">OBJECTIVE: COLLECT 5 ORBS</p>
         <ul class="level-intro-instructions" id="level-intro-instructions">
           <li id="level-intro-instruction-1">Move with W, A, S, D or the arrow keys.</li>
           <li id="level-intro-instruction-2">Collect the single orbiting orb; a new target appears after each collection.</li>
           <li id="level-intro-instruction-3">Avoid the central hazard and the static barriers. Hazard hits cost one life.</li>
-          <li id="level-intro-instruction-4">Easy starts with 120 seconds and 5 lives. Press P to pause; resume with the on-screen button.</li>
+          <li id="level-intro-instruction-4">Easy starts with 180 seconds and 5 lives. Press P to pause; resume with the on-screen button.</li>
         </ul>
         <div class="level-intro-actions">
           <button class="state-button state-button--primary" id="begin-level-button" type="button">START TRAINING</button>
@@ -160,23 +160,23 @@
         </div>
         <h2 id="dialog-title"></h2>
         <div class="dialog-content" id="how-to-play-content" hidden>
-          <p class="dialog-description">Choose Easy, Normal, or Hard in Level Select; each changes movement, orb and hazard speeds, the timer, and lives. Move with W, A, S, D or the arrow keys. Orb Training requires 10 single targets, Cyber Drift requires 15 collections, Orb Storm requires 20, Hazard Zone requires 25, and Ultimate Orb Challenge requires 30. Every collection adds 10 points. Collect glowing power-ups for temporary speed, shield, or slow-motion effects. Avoid central, moving, rotating, and timed hazards. Complete each level to unlock the next; winning Ultimate Orb Challenge completes the game. Press P to pause, then use RESUME to continue.</p>
+          <p class="dialog-description">Choose Easy, Normal, or Hard in Level Select; each changes movement, orb and hazard speeds. Every mode starts with 180 seconds and 5 lives. Move with W, A, S, D or the arrow keys. Orb Training requires 5 single targets, Cyber Drift requires 8 collections, Orb Storm requires 10, Hazard Zone requires 12, and Ultimate Orb Challenge requires 15. Every collection adds 10 points. Collect glowing power-ups for speed, a 15-second shield, slow motion, or an extra life. Avoid central, moving, rotating, and timed hazards. Complete each level to unlock the next; winning Ultimate Orb Challenge completes the game. Press P to pause, then use RESUME to continue.</p>
         </div>
         <div class="dialog-content" id="level-select-content" hidden>
           <section class="difficulty-picker" aria-labelledby="difficulty-title">
             <h3 id="difficulty-title">DIFFICULTY</h3>
             <div class="difficulty-options" role="group" aria-label="Select game difficulty">
               <button class="difficulty-option" id="difficulty-easy" type="button" aria-pressed="true">
-                <span>EASY</span><small>120S · 5 LIVES</small>
+                <span>EASY</span><small>180S · 5 LIVES</small>
               </button>
               <button class="difficulty-option" id="difficulty-normal" type="button" aria-pressed="false">
-                <span>NORMAL</span><small>120S · 5 LIVES</small>
+                <span>NORMAL</span><small>180S · 5 LIVES</small>
               </button>
               <button class="difficulty-option" id="difficulty-hard" type="button" aria-pressed="false">
-                <span>HARD</span><small>90S · 3 LIVES</small>
+                <span>HARD</span><small>180S · 5 LIVES</small>
               </button>
             </div>
-            <p class="difficulty-description" id="difficulty-description" role="status">120 seconds · 5 lives · quicker movement, slower orbs, and smaller, slower hazards.</p>
+            <p class="difficulty-description" id="difficulty-description" role="status">180 seconds · 5 lives · faster movement with very slow, smaller hazards.</p>
           </section>
           <div class="level-grid" role="group" aria-label="Five-level progression">
             <button class="level-card" id="level-card-1" data-status="unlocked" type="button" aria-label="Level 1: Unlocked">

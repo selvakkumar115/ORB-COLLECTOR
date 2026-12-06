@@ -5,20 +5,21 @@ ORB COLLECTOR is a neon arcade game built with HTML, CSS, JavaScript, and the HT
 ## Features
 
 - Five playable levels:
-  1. **Orb Training** — collect 10 orbs.
-  2. **Cyber Drift** — collect 15 orbs while avoiding moving hazards.
-  3. **Orb Storm** — collect 20 orbs among rotating lasers and timed obstacles.
-  4. **Hazard Zone** — collect 25 orbs while navigating a narrow route and timed hazards.
-  5. **Ultimate Orb Challenge** — collect 30 orbs while facing combined hazards.
+  1. **Orb Training** — collect 5 orbs while learning the controls.
+  2. **Cyber Drift** — collect 8 orbs while avoiding the central hazard and barriers.
+  3. **Orb Storm** — collect 10 orbs with one slow laser and brief obstacle activations.
+  4. **Hazard Zone** — collect 12 orbs on a wider route with fewer timed hazards.
+  5. **Ultimate Orb Challenge** — collect 15 orbs while facing simplified hazards.
 - Easy, Normal, and Hard difficulty settings.
 - Score, countdown timer, lives, pause, restart, win, and game-over states.
 - Game Over offers RETRY LEVEL for the active level or LEVEL SELECT; retry resets run stats and collectibles without clearing completed-level unlocks.
-- Speed boost, shield, and slow-motion power-ups.
+- Speed boost, 15-second shield, slow-motion, and life-restoring power-ups.
 - Canvas-rendered neon graphics, lighting, particles, and transitions.
 - Synthesized arcade music and sound effects, with separate volume controls.
 - Responsive layouts, keyboard movement, and touch directional controls.
-- Easy difficulty is selected by default with 120 seconds and 5 lives; Normal also has 120 seconds and 5 lives, while Hard has 90 seconds and 3 lives.
-- Orb and hazard speeds are reduced, hazard counts and active windows are lower, and power-ups appear more frequently and last 9 seconds.
+- Easy difficulty is selected by default. Every difficulty starts with 180 seconds and 5 lives, and player movement is faster with smaller collision hitboxes.
+- Orb and hazard speeds are reduced across all levels; rotating lasers and obstacle patterns are simpler, timed hazards have longer safe periods, and the Level 4 route is wider.
+- Power-ups appear more frequently; shields last 15 seconds and life pickups restore one life up to the 5-life limit.
 
 ## Play
 
