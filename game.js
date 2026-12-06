@@ -12,12 +12,147 @@ const player = {
   rotation: 0,
   animationTime: 0
 };
+const orbCount = 6;
+const orbPalette = [
+  { core: "#a9fbff", edge: "#0da9ff", glow: "rgba(35, 205, 255, 0.95)", halo: "rgba(71, 225, 255, 0.55)" },
+  { core: "#ffe6b5", edge: "#ff7d32", glow: "rgba(255, 133, 57, 0.9)", halo: "rgba(255, 177, 88, 0.52)" },
+  { core: "#ffd1f2", edge: "#d93dff", glow: "rgba(218, 66, 255, 0.92)", halo: "rgba(233, 116, 255, 0.5)" },
+  { core: "#d8ffbb", edge: "#4bc779", glow: "rgba(77, 227, 139, 0.9)", halo: "rgba(137, 255, 170, 0.5)" },
+  { core: "#fff7a6", edge: "#e5aa28", glow: "rgba(255, 198, 55, 0.92)", halo: "rgba(255, 225, 107, 0.52)" }
+];
+const orbs = [];
 const movementSpeed = 280;
 const pressedKeys = new Set();
 let isPlaying = false;
 let canvasWidth = 0;
 let canvasHeight = 0;
 let previousFrameTime = 0;
+
+function clamp(value, minimum, maximum) {
+  return Math.min(Math.max(value, minimum), maximum);
+}
+
+function randomBetween(minimum, maximum) {
+  return minimum + Math.random() * (maximum - minimum);
+}
+
+function updateOrbPosition(orb) {
+  const orbitRadius = Math.min(canvasWidth, canvasHeight) * orb.orbitRatio;
+  const marginX = orb.radius + orbitRadius;
+  const marginY = orb.radius + orbitRadius * orb.orbitVerticalScale;
+  const centerX = clamp(orb.anchorX * canvasWidth, marginX, Math.max(marginX, canvasWidth - marginX));
+  const centerY = clamp(orb.anchorY * canvasHeight, marginY, Math.max(marginY, canvasHeight - marginY));
+
+  orb.anchorX = centerX / canvasWidth;
+  orb.anchorY = centerY / canvasHeight;
+  orb.x = centerX + Math.cos(orb.angle) * orbitRadius;
+  orb.y = centerY + Math.sin(orb.angle) * orbitRadius * orb.orbitVerticalScale;
+}
+
+function createOrb(avoidNearby) {
+  const radius = randomBetween(9, 12);
+  const orbitRatio = randomBetween(0.035, 0.075);
+  const orbitRadius = Math.min(canvasWidth, canvasHeight) * orbitRatio;
+  const margin = radius + orbitRadius;
+  let bestOrb = null;
+  let bestClearance = -Infinity;
+  const attempts = avoidNearby ? 24 : 1;
+
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const palette = orbPalette[Math.floor(Math.random() * orbPalette.length)];
+    const orb = {
+      x: 0,
+      y: 0,
+      radius,
+      anchorX: randomBetween(margin, Math.max(margin, canvasWidth - margin)) / canvasWidth,
+      anchorY: randomBetween(margin, Math.max(margin, canvasHeight - margin)) / canvasHeight,
+      orbitRatio,
+      orbitVerticalScale: randomBetween(0.72, 1.08),
+      angle: Math.random() * Math.PI * 2,
+      angularSpeed: randomBetween(0.45, 0.9) * (Math.random() < 0.5 ? -1 : 1),
+      animationTime: Math.random() * Math.PI * 2,
+      palette
+    };
+
+    updateOrbPosition(orb);
+    let clearance = Math.hypot(player.x - orb.x, player.y - orb.y) - player.radius - orb.radius;
+    for (const otherOrb of orbs) {
+      clearance = Math.min(
+        clearance,
+        Math.hypot(otherOrb.x - orb.x, otherOrb.y - orb.y) - otherOrb.radius - orb.radius
+      );
+    }
+
+    if (clearance > bestClearance) {
+      bestOrb = orb;
+      bestClearance = clearance;
+    }
+    if (!avoidNearby || clearance > 48) {
+      return orb;
+    }
+  }
+
+  return bestOrb;
+}
+
+function updateOrbs(deltaTime) {
+  for (const orb of orbs) {
+    orb.angle += orb.angularSpeed * deltaTime;
+    orb.animationTime += deltaTime;
+    updateOrbPosition(orb);
+  }
+}
+
+function collectOrbs() {
+  for (let index = orbs.length - 1; index >= 0; index -= 1) {
+    const orb = orbs[index];
+    const touchDistance = player.radius + orb.radius;
+    const distanceX = player.x - orb.x;
+    const distanceY = player.y - orb.y;
+
+    if (distanceX * distanceX + distanceY * distanceY <= touchDistance * touchDistance) {
+      orbs[index] = createOrb(true);
+    }
+  }
+}
+
+function drawOrb(orb) {
+  const pulse = 0.9 + Math.sin(orb.animationTime * 4) * 0.1;
+  const radius = orb.radius * pulse;
+
+  context.save();
+  context.translate(orb.x, orb.y);
+  context.shadowColor = orb.palette.glow;
+  context.shadowBlur = 20;
+
+  const gradient = context.createRadialGradient(
+    -radius * 0.35,
+    -radius * 0.38,
+    0,
+    0,
+    0,
+    radius
+  );
+  gradient.addColorStop(0, "#ffffff");
+  gradient.addColorStop(0.28, orb.palette.core);
+  gradient.addColorStop(1, orb.palette.edge);
+
+  context.beginPath();
+  context.arc(0, 0, radius, 0, Math.PI * 2);
+  context.fillStyle = gradient;
+  context.fill();
+  context.lineWidth = 1.4;
+  context.strokeStyle = orb.palette.core;
+  context.stroke();
+
+  context.shadowBlur = 0;
+  context.beginPath();
+  context.arc(0, 0, radius + 4 + Math.sin(orb.animationTime * 3) * 1.2, 0, Math.PI * 2);
+  context.lineWidth = 1;
+  context.strokeStyle = orb.palette.halo;
+  context.stroke();
+  context.restore();
+}
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
@@ -29,8 +164,9 @@ function resizeCanvas() {
   canvas.height = Math.round(canvasHeight * pixelRatio);
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 
-  player.x = Math.min(Math.max(player.radius, player.x), Math.max(player.radius, canvasWidth - player.radius));
-  player.y = Math.min(Math.max(player.radius, player.y), Math.max(player.radius, canvasHeight - player.radius));
+  player.x = clamp(player.x, player.radius, Math.max(player.radius, canvasWidth - player.radius));
+  player.y = clamp(player.y, player.radius, Math.max(player.radius, canvasHeight - player.radius));
+  orbs.forEach(updateOrbPosition);
 }
 
 function updatePlayer(deltaTime) {
@@ -54,8 +190,8 @@ function updatePlayer(deltaTime) {
     player.rotation += rotationDifference * Math.min(1, deltaTime * 12);
   }
 
-  player.x = Math.min(Math.max(player.radius, player.x), Math.max(player.radius, canvasWidth - player.radius));
-  player.y = Math.min(Math.max(player.radius, player.y), Math.max(player.radius, canvasHeight - player.radius));
+  player.x = clamp(player.x, player.radius, Math.max(player.radius, canvasWidth - player.radius));
+  player.y = clamp(player.y, player.radius, Math.max(player.radius, canvasHeight - player.radius));
   player.animationTime += deltaTime;
 }
 
@@ -120,6 +256,9 @@ function renderFrame(timestamp) {
   context.clearRect(0, 0, canvasWidth, canvasHeight);
   if (isPlaying) {
     updatePlayer(deltaTime);
+    updateOrbs(deltaTime);
+    collectOrbs();
+    orbs.forEach(drawOrb);
     drawPlayer();
   }
 
@@ -164,6 +303,10 @@ function startGameplay() {
   player.y = canvasHeight / 2;
   player.rotation = 0;
   player.animationTime = 0;
+  orbs.length = 0;
+  for (let index = 0; index < orbCount; index += 1) {
+    orbs.push(createOrb(true));
+  }
   previousFrameTime = 0;
   menuScreen.hidden = true;
   gameHud.hidden = false;
