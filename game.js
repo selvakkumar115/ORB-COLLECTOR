@@ -9,42 +9,45 @@ const player = {
   x: 0,
   y: 0,
   radius: 24,
+  hitboxRadius: 18,
   rotation: 0,
-  animationTime: 0
+  animationTime: 0,
+  velocityX: 0,
+  velocityY: 0
 };
 const difficultyConfigs = {
   easy: {
     label: "EASY",
-    movementSpeed: 330,
-    orbSpeedMultiplier: 0.75,
-    hazardSpeedMultiplier: 0.75,
-    centralHazardScale: 0.88,
-    movingHazardScale: 0.9,
-    timeSeconds: 75,
-    lives: 4,
-    description: "75 seconds · 4 lives · faster movement, slower orbs, and slower, smaller hazards."
+    movementSpeed: 360,
+    orbSpeedMultiplier: 0.7,
+    hazardSpeedMultiplier: 0.7,
+    centralHazardScale: 0.82,
+    movingHazardScale: 0.85,
+    timeSeconds: 120,
+    lives: 5,
+    description: "120 seconds · 5 lives · quicker movement, slower orbs, and smaller, slower hazards."
   },
   normal: {
     label: "NORMAL",
-    movementSpeed: 280,
-    orbSpeedMultiplier: 1,
-    hazardSpeedMultiplier: 1,
-    centralHazardScale: 1,
-    movingHazardScale: 1,
-    timeSeconds: 60,
-    lives: 3,
-    description: "60 seconds · 3 lives · standard movement, orb, and hazard speeds."
+    movementSpeed: 320,
+    orbSpeedMultiplier: 0.9,
+    hazardSpeedMultiplier: 0.9,
+    centralHazardScale: 0.92,
+    movingHazardScale: 0.92,
+    timeSeconds: 120,
+    lives: 5,
+    description: "120 seconds · 5 lives · steady movement with reduced orb and hazard speeds."
   },
   hard: {
     label: "HARD",
-    movementSpeed: 240,
-    orbSpeedMultiplier: 1.35,
-    hazardSpeedMultiplier: 1.3,
-    centralHazardScale: 1.12,
-    movingHazardScale: 1.12,
-    timeSeconds: 45,
-    lives: 2,
-    description: "45 seconds · 2 lives · slower movement, faster orbs, and faster, larger hazards."
+    movementSpeed: 280,
+    orbSpeedMultiplier: 1.1,
+    hazardSpeedMultiplier: 1.1,
+    centralHazardScale: 1.04,
+    movingHazardScale: 1.05,
+    timeSeconds: 90,
+    lives: 3,
+    description: "90 seconds · 3 lives · faster orbs and hazards with less forgiving movement."
   }
 };
 const orbPalette = [
@@ -67,7 +70,7 @@ const levelConfigs = {
     instructions: [
       "Move with W, A, S, D or the arrow keys.",
       "Collect the single orbiting orb; a new target appears after each collection.",
-      "Avoid the central hazard and the static barriers. Hazard hits cost one life."
+      "Avoid the central hazard and two static barriers. Hazard hits cost one life."
     ],
     completionMessage: "Orb Training complete. Cyber Drift is ready."
   },
@@ -78,12 +81,12 @@ const levelConfigs = {
     startLabel: "START CYBER DRIFT",
     orbCount: 2,
     collectionGoal: 15,
-    orbSpeedMultiplier: 1,
-    hazardSpeedMultiplier: 1,
+    orbSpeedMultiplier: 0.9,
+    hazardSpeedMultiplier: 0.95,
     instructions: [
       "Move with W, A, S, D or the arrow keys.",
       "Collect both orbiting orbs; each target follows its own path and respawns when collected.",
-      "Avoid the central hazard, static barriers, and two moving side-lane sentinels."
+      "Avoid the central hazard, two static barriers, and one moving side-lane sentinel."
     ],
     completionMessage: "Cyber Drift complete. All targets secured."
   },
@@ -94,12 +97,12 @@ const levelConfigs = {
     startLabel: "START ORB STORM",
     orbCount: 4,
     collectionGoal: 20,
-    orbSpeedMultiplier: 1.55,
-    hazardSpeedMultiplier: 1.55,
+    orbSpeedMultiplier: 1.35,
+    hazardSpeedMultiplier: 1.35,
     instructions: [
       "Move with W, A, S, D or the arrow keys.",
       "Collect four faster-moving orbiting orbs; each target respawns when collected.",
-      "Avoid central hazard, rotating lasers, and moving barriers; amber warnings precede their active windows."
+      "Avoid the central hazard, two rotating lasers, and moving barriers; amber warnings precede their active windows."
     ],
     completionMessage: "Orb Storm complete. Hazard Zone is ready."
   },
@@ -110,12 +113,12 @@ const levelConfigs = {
     startLabel: "ENTER HAZARD ZONE",
     orbCount: 4,
     collectionGoal: 25,
-    orbSpeedMultiplier: 1.85,
-    hazardSpeedMultiplier: 2,
+    orbSpeedMultiplier: 1.6,
+    hazardSpeedMultiplier: 1.6,
     instructions: [
       "Move with W, A, S, D or the arrow keys.",
       "Collect four rotating targets while following the narrow cyan perimeter route.",
-      "Four moving sentinels and rotating blades activate in timed waves; amber marks the warning period."
+      "Two moving sentinels and three rotating blades activate in timed waves; amber marks the warning period."
     ],
     completionMessage: "Hazard Zone complete. Ultimate Orb Challenge is ready."
   },
@@ -126,73 +129,68 @@ const levelConfigs = {
     startLabel: "BEGIN FINAL CHALLENGE",
     orbCount: 5,
     collectionGoal: 30,
-    orbSpeedMultiplier: 2.15,
-    hazardSpeedMultiplier: 2.4,
-    powerUpInitialDelay: 4,
-    powerUpSpawnInterval: 10,
-    powerUpWorldLifetime: 10,
-    powerUpRetryDelay: 4,
+    orbSpeedMultiplier: 1.8,
+    hazardSpeedMultiplier: 1.85,
+    powerUpInitialDelay: 3,
+    powerUpSpawnInterval: 7,
+    powerUpWorldLifetime: 12,
+    powerUpRetryDelay: 3,
     instructions: [
       "Move with W, A, S, D or the arrow keys.",
-      "Collect five fast-moving orbs while avoiding six moving hazards and five rotating lasers.",
+      "Collect five orbs while avoiding three moving hazards and three rotating lasers.",
       "Patterns alternate between rotating barriers and sweeps; power-ups arrive sooner and more often."
     ],
     completionMessage: "ULTIMATE ORB CHALLENGE COMPLETE. You conquered ORB COLLECTOR!"
   }
 };
 const movingHazardPaths = [
-  { centerX: 0.17, horizontalAmplitude: 0.05, verticalAmplitude: 0.11, speed: 0.82, phase: 0, color: "#44e5ff" },
-  { centerX: 0.83, horizontalAmplitude: 0.05, verticalAmplitude: 0.11, speed: -1.03, phase: Math.PI * 0.65, color: "#ffb44d" }
+  { centerX: 0.17, horizontalAmplitude: 0.05, verticalAmplitude: 0.11, speed: 0.68, phase: 0, color: "#44e5ff" }
 ];
 const levelOrbPaths = [
-  { orbitRatio: 0.045, verticalScale: 0.72, angle: 0, angularSpeed: 0.78 },
-  { orbitRatio: 0.075, verticalScale: 1.08, angle: Math.PI * 0.65, angularSpeed: -0.98 },
-  { orbitRatio: 0.055, verticalScale: 0.92, angle: Math.PI * 1.1, angularSpeed: 1.1 },
-  { orbitRatio: 0.09, verticalScale: 0.8, angle: Math.PI * 1.55, angularSpeed: -1.2 }
+  { orbitRatio: 0.045, verticalScale: 0.72, angle: 0, angularSpeed: 0.65 },
+  { orbitRatio: 0.075, verticalScale: 1.08, angle: Math.PI * 0.65, angularSpeed: -0.8 },
+  { orbitRatio: 0.055, verticalScale: 0.92, angle: Math.PI * 1.1, angularSpeed: 0.9 },
+  { orbitRatio: 0.09, verticalScale: 0.8, angle: Math.PI * 1.55, angularSpeed: -1 }
 ];
 const levelFourOrbPaths = [
-  { anchorAngle: Math.PI * 0.25, orbitRatio: 0.018, verticalScale: 1, angle: 0.4, angularSpeed: 0.82 },
-  { anchorAngle: Math.PI * 0.75, orbitRatio: 0.018, verticalScale: 1, angle: Math.PI * 0.8, angularSpeed: -0.96 },
-  { anchorAngle: Math.PI * 1.25, orbitRatio: 0.018, verticalScale: 1, angle: Math.PI * 1.4, angularSpeed: 1.08 },
-  { anchorAngle: Math.PI * 1.75, orbitRatio: 0.018, verticalScale: 1, angle: Math.PI * 1.9, angularSpeed: -1.18 }
+  { anchorAngle: Math.PI * 0.25, orbitRatio: 0.018, verticalScale: 1, angle: 0.4, angularSpeed: 0.65 },
+  { anchorAngle: Math.PI * 0.75, orbitRatio: 0.018, verticalScale: 1, angle: Math.PI * 0.8, angularSpeed: -0.75 },
+  { anchorAngle: Math.PI * 1.25, orbitRatio: 0.018, verticalScale: 1, angle: Math.PI * 1.4, angularSpeed: 0.85 },
+  { anchorAngle: Math.PI * 1.75, orbitRatio: 0.018, verticalScale: 1, angle: Math.PI * 1.9, angularSpeed: -0.9 }
 ];
 const levelFourHazardPaths = [
-  { orbitRatio: 0.12, speed: 0.82, phase: 0, color: "#44e5ff", radius: 15 },
-  { orbitRatio: 0.14, speed: -1.04, phase: Math.PI * 0.55, color: "#ffb44d", radius: 16 },
-  { orbitRatio: 0.16, speed: 0.94, phase: Math.PI * 1.1, color: "#ff4f86", radius: 14 },
-  { orbitRatio: 0.18, speed: -1.2, phase: Math.PI * 1.6, color: "#a57bff", radius: 15 }
+  { orbitRatio: 0.12, speed: 0.68, phase: 0, color: "#44e5ff", radius: 15 },
+  { orbitRatio: 0.14, speed: -0.78, phase: Math.PI * 0.55, color: "#ffb44d", radius: 16 }
 ];
 const levelFiveOrbPaths = [
-  { orbitRatio: 0.052, verticalScale: 0.78, angle: 0.3, angularSpeed: 1.28 },
-  { orbitRatio: 0.064, verticalScale: 1.05, angle: Math.PI * 0.42, angularSpeed: -1.38 },
-  { orbitRatio: 0.071, verticalScale: 0.86, angle: Math.PI * 0.86, angularSpeed: 1.48 },
-  { orbitRatio: 0.058, verticalScale: 1.12, angle: Math.PI * 1.3, angularSpeed: -1.58 },
-  { orbitRatio: 0.082, verticalScale: 0.92, angle: Math.PI * 1.72, angularSpeed: 1.68 }
+  { orbitRatio: 0.052, verticalScale: 0.78, angle: 0.3, angularSpeed: 0.9 },
+  { orbitRatio: 0.064, verticalScale: 1.05, angle: Math.PI * 0.42, angularSpeed: -0.98 },
+  { orbitRatio: 0.071, verticalScale: 0.86, angle: Math.PI * 0.86, angularSpeed: 1.05 },
+  { orbitRatio: 0.058, verticalScale: 1.12, angle: Math.PI * 1.3, angularSpeed: -1.15 },
+  { orbitRatio: 0.082, verticalScale: 0.92, angle: Math.PI * 1.72, angularSpeed: 1.22 }
 ];
 const levelFiveHazardPaths = [...levelFourHazardPaths, ...movingHazardPaths];
-const laserBeamCount = 3;
-const laserBeamThickness = 8;
-const obstacleCycleDurations = { warning: 1.6, active: 4.8, inactive: 1.6 };
-const levelFourHazardCycleDurations = { warning: 2.5, active: 4.8, inactive: 2.2 };
-const levelFourRotatingBladeCount = 4;
-const levelFiveHazardCycleDurations = { warning: 2.2, active: 4.4, inactive: 1.8 };
-const levelFiveLaserBeamCount = 5;
+const laserBeamCount = 2;
+const laserBeamThickness = 6;
+const obstacleCycleDurations = { warning: 2.5, active: 3, inactive: 3.5 };
+const levelFourHazardCycleDurations = { warning: 3, active: 3, inactive: 4 };
+const levelFourRotatingBladeCount = 3;
+const levelFiveHazardCycleDurations = { warning: 3, active: 3, inactive: 5 };
+const levelFiveLaserBeamCount = 3;
 const levelFiveObstaclePatterns = [
-  { type: "rotating", lengthRatio: 0.24, speed: 0.96, phase: 0 },
-  { type: "rotating", lengthRatio: 0.2, speed: -0.78, phase: Math.PI * 0.5 }
+  { type: "rotating", lengthRatio: 0.21, speed: 0.62, phase: 0 }
 ];
 const powerUpDefinitions = {
-  speedBoost: { label: "SPEED BOOST", color: "#52e6ff", duration: 6 },
-  shield: { label: "SHIELD", color: "#73f5ca", duration: 6 },
-  slowMotion: { label: "SLOW MOTION", color: "#bd8cff", duration: 6 }
+  speedBoost: { label: "SPEED BOOST", color: "#52e6ff", duration: 9 },
+  shield: { label: "SHIELD", color: "#73f5ca", duration: 9 },
+  slowMotion: { label: "SLOW MOTION", color: "#bd8cff", duration: 9 }
 };
-const powerUpSpawnInterval = 14;
-const powerUpInitialDelay = 6;
-const powerUpWorldLifetime = 9;
-const powerUpRetryDelay = 5;
+const powerUpSpawnInterval = 10;
+const powerUpInitialDelay = 4;
+const powerUpWorldLifetime = 12;
+const powerUpRetryDelay = 3;
 const levelThreeObstaclePatterns = [
-  { lengthRatio: 0.26, speed: 0.86, phase: 0 },
-  { lengthRatio: 0.21, speed: -0.62, phase: Math.PI * 0.5 }
+  { lengthRatio: 0.24, speed: 0.62, phase: 0 }
 ];
 const levelProgressionRules = [
   { id: 1, unlockAfter: null, playable: true },
@@ -211,7 +209,7 @@ const keyboardPressedKeys = new Set();
 const touchKeyByPointer = new Map();
 let gameState = "menu";
 let currentLevel = 1;
-let selectedDifficulty = "normal";
+let selectedDifficulty = "easy";
 let collisionFeedback = false;
 let canvasWidth = 0;
 let canvasHeight = 0;
@@ -223,8 +221,8 @@ const activePowerUps = { speedBoost: 0, shield: 0, slowMotion: 0 };
 let availablePowerUp = null;
 let powerUpSpawnRemaining = powerUpInitialDelay;
 let score = 0;
-let lives = difficultyConfigs.normal.lives;
-let timeRemaining = difficultyConfigs.normal.timeSeconds;
+let lives = difficultyConfigs.easy.lives;
+let timeRemaining = difficultyConfigs.easy.timeSeconds;
 let collectedOrbs = 0;
 let resetRunOnIntroStart = true;
 
@@ -309,12 +307,12 @@ function getSafePlayerPosition() {
   if (currentLevel === 4) {
     const laneRadius = getLevelFourLaneRadius();
     return {
-      x: canvasWidth / 2,
+      x: clamp(canvasWidth / 2, player.radius, canvasWidth - player.radius),
       y: clamp(canvasHeight / 2 + laneRadius, player.radius, canvasHeight - player.radius)
     };
   }
 
-  const safeDistance = getHazardRadius() + player.radius + 32;
+  const safeDistance = getHazardRadius() + player.hitboxRadius + 32;
   return {
     x: canvasWidth / 2,
     y: clamp(canvasHeight * 0.82, safeDistance, Math.max(safeDistance, canvasHeight - player.radius))
@@ -328,9 +326,9 @@ function isPlayerTouchingHazard() {
     ? (timedHazardsActive ? getLevelFourRotatingBladeSegments() : [])
     : getRotatingLaserSegments();
 
-  return distanceFromCenter <= player.radius + getHazardRadius()
+  return distanceFromCenter <= player.hitboxRadius + getHazardRadius()
     || (timedHazardsActive && movingHazards.some((hazard) => (
-      Math.hypot(player.x - hazard.x, player.y - hazard.y) <= player.radius + hazard.radius
+      Math.hypot(player.x - hazard.x, player.y - hazard.y) <= player.hitboxRadius + hazard.radius
     )))
     || rotatingSegments.some((segment) => (
       distanceFromPointToSegment(
@@ -340,7 +338,7 @@ function isPlayerTouchingHazard() {
         segment.startY,
         segment.endX,
         segment.endY
-      ) <= player.radius + segment.thickness / 2
+      ) <= player.hitboxRadius + segment.thickness / 2
     ));
 }
 
@@ -349,6 +347,8 @@ function placePlayerAtSafeStart() {
   player.x = safePosition.x;
   player.y = safePosition.y;
   player.rotation = 0;
+  player.velocityX = 0;
+  player.velocityY = 0;
 }
 
 function handleHazardCollision() {
@@ -488,9 +488,9 @@ function getLevelFourRotatingBladeSegments() {
   const startRadius = getHazardRadius() * 0.9;
   const thickness = clamp(size * 0.014, 7, 11) * getDifficultyConfig().movingHazardScale;
   const routeInnerRadius = getLevelFourLaneRadius() - getLevelFourRouteWidth() / 2;
-  const maximumEndRadius = routeInnerRadius - player.radius - thickness / 2 - 8;
+  const maximumEndRadius = routeInnerRadius - player.hitboxRadius - thickness / 2 - 8;
   const endRadius = Math.min(
-    Math.max(getHazardRadius() + player.radius + 12, size * 0.27),
+    Math.max(getHazardRadius() + player.hitboxRadius + 12, size * 0.27),
     Math.max(startRadius + 8, maximumEndRadius)
   );
 
@@ -585,10 +585,8 @@ function getStaticObstacles() {
   const width = clamp(size * 0.075, 26, 56);
   const height = clamp(size * 0.055, 20, 40);
   const positions = [
-    { x: 0.23, y: 0.3 },
-    { x: 0.77, y: 0.3 },
-    { x: 0.23, y: 0.7 },
-    { x: 0.77, y: 0.7 }
+    { x: 0.23, y: 0.5 },
+    { x: 0.77, y: 0.5 }
   ];
 
   return positions.map((position) => ({
@@ -659,7 +657,7 @@ function getLevelThreeObstacleSegments() {
 
 function isPlayerCollidingWithObstacle(x, y) {
   const hitsStaticObstacle = getStaticObstacles().some(
-    (obstacle) => distanceFromPointToObstacle(x, y, obstacle) < player.radius
+    (obstacle) => distanceFromPointToObstacle(x, y, obstacle) < player.hitboxRadius
   );
   if (hitsStaticObstacle) {
     return true;
@@ -678,7 +676,7 @@ function isPlayerCollidingWithObstacle(x, y) {
       segment.startY,
       segment.endX,
       segment.endY
-    ) <= player.radius + segment.thickness / 2
+    ) <= player.hitboxRadius + segment.thickness / 2
   ));
 }
 
@@ -688,7 +686,7 @@ function isOrbPathClearOfObstacles(orb) {
   const orbitRadius = Math.min(canvasWidth, canvasHeight) * orb.orbitRatio;
 
   return getStaticObstacles().every(
-    (obstacle) => distanceFromPointToObstacle(anchorX, anchorY, obstacle) > player.radius + orb.radius + orbitRadius + 6
+    (obstacle) => distanceFromPointToObstacle(anchorX, anchorY, obstacle) > player.hitboxRadius + orb.radius + orbitRadius + 6
   );
 }
 
@@ -704,7 +702,7 @@ function updateOrbPosition(orb) {
   let centerY = clamp(orb.anchorY * canvasHeight, minimumY, maximumY);
   const hazardX = canvasWidth / 2;
   const hazardY = canvasHeight / 2;
-  const minimumHazardDistance = getHazardRadius() + player.radius + orb.radius + orbitRadius + 6;
+  const minimumHazardDistance = getHazardRadius() + player.hitboxRadius + orb.radius + orbitRadius + 6;
   let offsetX = centerX - hazardX;
   let offsetY = centerY - hazardY;
 
@@ -767,7 +765,7 @@ function createOrb(avoidNearby, orbitalSlot = 0) {
       angle: orbitalPath ? orbitalPath.angle : Math.random() * Math.PI * 2,
       angularSpeed: orbitalPath
         ? orbitalPath.angularSpeed
-        : randomBetween(0.45, 0.9) * (Math.random() < 0.5 ? -1 : 1),
+        : randomBetween(0.3, 0.65) * (Math.random() < 0.5 ? -1 : 1),
       animationTime: Math.random() * Math.PI * 2,
       palette
     };
@@ -786,7 +784,7 @@ function createOrb(avoidNearby, orbitalSlot = 0) {
       clearance = Math.min(
         clearance,
         distanceFromPointToObstacle(anchorX, anchorY, obstacle)
-          - player.radius
+          - player.hitboxRadius
           - orbitRadius
           - orb.radius
           - 6
@@ -1736,10 +1734,15 @@ function updatePlayer(deltaTime) {
   const vertical = Number(pressedKeys.has("s") || pressedKeys.has("ArrowDown"))
     - Number(pressedKeys.has("w") || pressedKeys.has("ArrowUp"));
   const distance = Math.hypot(horizontal, vertical);
+  const directionX = distance > 0 ? horizontal / distance : 0;
+  const directionY = distance > 0 ? vertical / distance : 0;
+  const response = 1 - Math.exp(-12 * deltaTime);
+  const targetVelocityX = directionX * movementSpeed;
+  const targetVelocityY = directionY * movementSpeed;
+  player.velocityX += (targetVelocityX - player.velocityX) * response;
+  player.velocityY += (targetVelocityY - player.velocityY) * response;
 
   if (distance > 0) {
-    const directionX = horizontal / distance;
-    const directionY = vertical / distance;
     const targetRotation = Math.atan2(directionY, directionX) + Math.PI / 2;
     const rotationDifference = Math.atan2(
       Math.sin(targetRotation - player.rotation),
@@ -1747,23 +1750,48 @@ function updatePlayer(deltaTime) {
     );
 
     const nextX = clamp(
-      player.x + directionX * movementSpeed * deltaTime,
+      player.x + player.velocityX * deltaTime,
       player.radius,
       Math.max(player.radius, canvasWidth - player.radius)
     );
     const nextY = clamp(
-      player.y + directionY * movementSpeed * deltaTime,
+      player.y + player.velocityY * deltaTime,
       player.radius,
       Math.max(player.radius, canvasHeight - player.radius)
     );
 
     if (!isPlayerCollidingWithObstacle(nextX, player.y)) {
       player.x = nextX;
+    } else {
+      player.velocityX = 0;
     }
     if (!isPlayerCollidingWithObstacle(player.x, nextY)) {
       player.y = nextY;
+    } else {
+      player.velocityY = 0;
     }
-    player.rotation += rotationDifference * Math.min(1, deltaTime * 12);
+    player.rotation += rotationDifference * Math.min(1, deltaTime * 16);
+  } else {
+    const nextX = clamp(
+      player.x + player.velocityX * deltaTime,
+      player.radius,
+      Math.max(player.radius, canvasWidth - player.radius)
+    );
+    const nextY = clamp(
+      player.y + player.velocityY * deltaTime,
+      player.radius,
+      Math.max(player.radius, canvasHeight - player.radius)
+    );
+    if (!isPlayerCollidingWithObstacle(nextX, player.y)) {
+      player.x = nextX;
+    } else {
+      player.velocityX = 0;
+    }
+    if (!isPlayerCollidingWithObstacle(player.x, nextY)) {
+      player.y = nextY;
+    } else {
+      player.velocityY = 0;
+    }
   }
 
   player.x = clamp(player.x, player.radius, Math.max(player.radius, canvasWidth - player.radius));

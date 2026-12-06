@@ -16,6 +16,8 @@ ORB COLLECTOR is a neon arcade game built with HTML, CSS, JavaScript, and the HT
 - Canvas-rendered neon graphics, lighting, particles, and transitions.
 - Synthesized arcade music and sound effects, with separate volume controls.
 - Responsive layouts, keyboard movement, and touch directional controls.
+- Easy difficulty is selected by default with 120 seconds and 5 lives; Normal also has 120 seconds and 5 lives, while Hard has 90 seconds and 3 lives.
+- Orb and hazard speeds are reduced, hazard counts and active windows are lower, and power-ups appear more frequently and last 9 seconds.
 
 ## Play
 

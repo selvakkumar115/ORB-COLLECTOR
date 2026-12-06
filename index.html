@@ -31,23 +31,23 @@
         </div>
         <div class="hud-stat">
           <span class="hud-stat__label">TIME</span>
-          <strong><span id="timer-value">60</span><span class="hud-stat__suffix">S</span></strong>
+          <strong><span id="timer-value">120</span><span class="hud-stat__suffix">S</span></strong>
         </div>
         <div class="hud-stat">
           <span class="hud-stat__label">LIVES</span>
-          <strong id="lives-value">3</strong>
+          <strong id="lives-value">5</strong>
         </div>
       </div>
       <p class="game-status" id="game-status" role="status">LEVEL 1 / ORB TRAINING</p>
       <div class="powerup-hud" id="powerup-hud" aria-label="Active power-ups" hidden>
         <span class="powerup-hud__item" data-power-up="speedBoost" id="speed-boost-status" hidden>
-          <span>SPEED BOOST</span><strong id="speed-boost-duration">6S</strong>
+          <span>SPEED BOOST</span><strong id="speed-boost-duration">9S</strong>
         </span>
         <span class="powerup-hud__item" data-power-up="shield" id="shield-status" hidden>
-          <span>SHIELD</span><strong id="shield-duration">6S</strong>
+          <span>SHIELD</span><strong id="shield-duration">9S</strong>
         </span>
         <span class="powerup-hud__item" data-power-up="slowMotion" id="slow-motion-status" hidden>
-          <span>SLOW MOTION</span><strong id="slow-motion-duration">6S</strong>
+          <span>SLOW MOTION</span><strong id="slow-motion-duration">9S</strong>
         </span>
       </div>
       <div class="touch-controls" id="touch-controls" role="group" aria-label="Touch movement controls">
@@ -92,7 +92,7 @@
           <li id="level-intro-instruction-1">Move with W, A, S, D or the arrow keys.</li>
           <li id="level-intro-instruction-2">Collect the single orbiting orb; a new target appears after each collection.</li>
           <li id="level-intro-instruction-3">Avoid the central hazard and the static barriers. Hazard hits cost one life.</li>
-          <li id="level-intro-instruction-4">You have 60 seconds. Press P to pause; resume with the on-screen button.</li>
+          <li id="level-intro-instruction-4">Easy starts with 120 seconds and 5 lives. Press P to pause; resume with the on-screen button.</li>
         </ul>
         <div class="level-intro-actions">
           <button class="state-button state-button--primary" id="begin-level-button" type="button">START TRAINING</button>
@@ -165,17 +165,17 @@
           <section class="difficulty-picker" aria-labelledby="difficulty-title">
             <h3 id="difficulty-title">DIFFICULTY</h3>
             <div class="difficulty-options" role="group" aria-label="Select game difficulty">
-              <button class="difficulty-option" id="difficulty-easy" type="button" aria-pressed="false">
-                <span>EASY</span><small>75S · 4 LIVES</small>
+              <button class="difficulty-option" id="difficulty-easy" type="button" aria-pressed="true">
+                <span>EASY</span><small>120S · 5 LIVES</small>
               </button>
-              <button class="difficulty-option" id="difficulty-normal" type="button" aria-pressed="true">
-                <span>NORMAL</span><small>60S · 3 LIVES</small>
+              <button class="difficulty-option" id="difficulty-normal" type="button" aria-pressed="false">
+                <span>NORMAL</span><small>120S · 5 LIVES</small>
               </button>
               <button class="difficulty-option" id="difficulty-hard" type="button" aria-pressed="false">
-                <span>HARD</span><small>45S · 2 LIVES</small>
+                <span>HARD</span><small>90S · 3 LIVES</small>
               </button>
             </div>
-            <p class="difficulty-description" id="difficulty-description" role="status">60 seconds · 3 lives · standard movement, orb, and hazard speeds.</p>
+            <p class="difficulty-description" id="difficulty-description" role="status">120 seconds · 5 lives · quicker movement, slower orbs, and smaller, slower hazards.</p>
           </section>
           <div class="level-grid" role="group" aria-label="Five-level progression">
             <button class="level-card" id="level-card-1" data-status="unlocked" type="button" aria-label="Level 1: Unlocked">
