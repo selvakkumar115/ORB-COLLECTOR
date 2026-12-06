@@ -9,14 +9,24 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="game-container" aria-label="ORB COLLECTOR main menu">
-    <canvas id="game-canvas" aria-label="ORB COLLECTOR game canvas">
+  <main class="game-container" aria-label="ORB COLLECTOR game">
+    <canvas id="game-canvas" aria-label="ORB COLLECTOR player movement demonstration canvas">
       Your browser does not support HTML5 Canvas.
     </canvas>
 
     <div class="ambient-grid" aria-hidden="true"></div>
     <div class="ambient-glow ambient-glow--left" aria-hidden="true"></div>
     <div class="ambient-glow ambient-glow--right" aria-hidden="true"></div>
+
+    <section class="game-hud" id="game-hud" aria-label="Player movement demonstration" hidden>
+      <div class="movement-hint">
+        <p class="movement-hint__title">MOVEMENT</p>
+        <p><kbd>W</kbd> / <kbd>↑</kbd> UP <span>·</span> <kbd>S</kbd> / <kbd>↓</kbd> DOWN</p>
+        <p><kbd>A</kbd> / <kbd>←</kbd> LEFT <span>·</span> <kbd>D</kbd> / <kbd>→</kbd> RIGHT</p>
+      </div>
+      <p class="game-status" role="status">PLAYER MOVEMENT DEMO</p>
+      <button class="return-menu-button" id="return-menu-button" type="button">RETURN TO MENU</button>
+    </section>
 
     <section class="menu-screen" aria-labelledby="game-title">
       <header class="menu-header">
@@ -60,12 +70,8 @@
           <button class="dialog-close" id="dialog-close" type="button" aria-label="Close panel">×</button>
         </div>
         <h2 id="dialog-title"></h2>
-        <div class="dialog-content" id="play-content" hidden>
-          <p class="coming-soon">GAMEPLAY COMING SOON</p>
-          <p class="dialog-description">The arcade is powering up. Check back soon.</p>
-        </div>
         <div class="dialog-content" id="how-to-play-content" hidden>
-          <p class="dialog-description">Gameplay controls will be introduced in a later phase. There are no playable controls in this preview.</p>
+          <p class="dialog-description">Move with W, A, S, D or the arrow keys. Diagonal movement is supported. Return to the menu at any time with the on-screen button or Escape.</p>
         </div>
         <div class="dialog-content" id="level-select-content" hidden>
           <div class="level-grid" aria-label="Five level visual previews">

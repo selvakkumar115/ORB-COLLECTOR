@@ -26,6 +26,7 @@ body {
   position: relative;
   isolation: isolate;
   width: min(100%, 1120px);
+  height: min(740px, calc(100dvh - 2rem));
   min-height: min(740px, calc(100dvh - 2rem));
   overflow: hidden;
   border: 1px solid rgba(69, 205, 255, 0.26);
@@ -39,7 +40,7 @@ body {
 
 #game-canvas {
   position: absolute;
-  z-index: 0;
+  z-index: 1;
   inset: 0;
   display: block;
   width: 100%;
@@ -87,7 +88,7 @@ body {
 
 .menu-screen {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   min-height: inherit;
   flex-direction: column;
@@ -95,6 +96,101 @@ body {
   justify-content: center;
   padding: clamp(2.5rem, 8vh, 5rem) 2rem 2rem;
   text-align: center;
+}
+
+.menu-screen[hidden],
+.game-hud[hidden] {
+  display: none;
+}
+
+.game-hud {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+}
+
+.movement-hint {
+  position: absolute;
+  top: 1.4rem;
+  left: 1.5rem;
+  border: 1px solid rgba(94, 185, 225, 0.2);
+  border-radius: 0.45rem;
+  padding: 0.8rem 1rem;
+  background: rgba(5, 12, 23, 0.78);
+  color: #a7bfd5;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  line-height: 1.9;
+}
+
+.movement-hint p {
+  margin: 0;
+}
+
+.movement-hint__title {
+  margin-bottom: 0.25rem !important;
+  color: #58dcff;
+  font-size: 0.61rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.movement-hint kbd {
+  color: #edfaff;
+  font: inherit;
+  font-weight: 700;
+}
+
+.movement-hint p span {
+  padding: 0 0.18rem;
+  color: #58768e;
+}
+
+.game-status {
+  position: absolute;
+  top: 1.8rem;
+  left: 50%;
+  margin: 0;
+  color: rgba(140, 171, 198, 0.62);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  transform: translateX(-50%);
+}
+
+.return-menu-button {
+  position: absolute;
+  top: 1.4rem;
+  right: 1.5rem;
+  min-height: 2.65rem;
+  border: 1px solid rgba(90, 190, 226, 0.42);
+  border-radius: 0.4rem;
+  padding: 0.65rem 0.95rem;
+  background: rgba(10, 27, 43, 0.86);
+  color: #d7edfa;
+  cursor: pointer;
+  font: inherit;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  pointer-events: auto;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    color 180ms ease;
+}
+
+.return-menu-button:hover,
+.return-menu-button:focus-visible {
+  border-color: #57d8ff;
+  background: rgba(17, 58, 81, 0.96);
+  box-shadow: 0 0 1.2rem rgba(0, 194, 255, 0.16);
+  color: #fff;
+  outline: none;
 }
 
 .menu-header {
@@ -389,16 +485,6 @@ h1 span {
   line-height: 1.7;
 }
 
-.coming-soon {
-  margin: 0 0 0.75rem;
-  color: #5bdcff;
-  font-family: Consolas, "Courier New", monospace;
-  font-size: 0.86rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-shadow: 0 0 1rem rgba(40, 205, 255, 0.35);
-}
-
 .level-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -491,6 +577,7 @@ h1 span {
   }
 
   .game-container {
+    height: max(580px, calc(100dvh - 1.5rem));
     min-height: max(580px, calc(100dvh - 1.5rem));
     border-radius: 0.5rem;
   }
@@ -501,6 +588,33 @@ h1 span {
 
   .menu-header {
     margin-bottom: 2.5rem;
+  }
+
+  .movement-hint {
+    top: 1rem;
+    left: 1rem;
+    padding: 0.6rem 0.7rem;
+    font-size: 0.58rem;
+  }
+
+  .game-status {
+    top: 6rem;
+    left: 1rem;
+    font-size: 0.56rem;
+    transform: none;
+  }
+
+  .return-menu-button {
+    top: auto;
+    right: auto;
+    bottom: 1rem;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  .return-menu-button:active {
+    transform: translate(-50%, 1px);
   }
 
   .eyebrow {
