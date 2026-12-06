@@ -101,7 +101,23 @@ const levelConfigs = {
       "Collect four faster-moving orbiting orbs; each target respawns when collected.",
       "Avoid central hazard, rotating lasers, and moving barriers; amber warnings precede their active windows."
     ],
-    completionMessage: "Orb Storm complete. Level 4 is unlocked as a preview."
+    completionMessage: "Orb Storm complete. Hazard Zone is ready."
+  },
+  4: {
+    name: "HAZARD ZONE",
+    eyebrow: "LEVEL 04 / PERIMETER RUN",
+    objective: "OBJECTIVE: COLLECT 25 ORBS",
+    startLabel: "ENTER HAZARD ZONE",
+    orbCount: 4,
+    collectionGoal: 25,
+    orbSpeedMultiplier: 1.85,
+    hazardSpeedMultiplier: 2,
+    instructions: [
+      "Move with W, A, S, D or the arrow keys.",
+      "Collect four rotating targets while following the narrow cyan perimeter route.",
+      "Four moving sentinels and rotating blades activate in timed waves; amber marks the warning period."
+    ],
+    completionMessage: "Hazard Zone complete. Level 5 is unlocked as a preview."
   }
 };
 const movingHazardPaths = [
@@ -114,9 +130,23 @@ const levelOrbPaths = [
   { orbitRatio: 0.055, verticalScale: 0.92, angle: Math.PI * 1.1, angularSpeed: 1.1 },
   { orbitRatio: 0.09, verticalScale: 0.8, angle: Math.PI * 1.55, angularSpeed: -1.2 }
 ];
+const levelFourOrbPaths = [
+  { anchorAngle: Math.PI * 0.25, orbitRatio: 0.018, verticalScale: 1, angle: 0.4, angularSpeed: 0.82 },
+  { anchorAngle: Math.PI * 0.75, orbitRatio: 0.018, verticalScale: 1, angle: Math.PI * 0.8, angularSpeed: -0.96 },
+  { anchorAngle: Math.PI * 1.25, orbitRatio: 0.018, verticalScale: 1, angle: Math.PI * 1.4, angularSpeed: 1.08 },
+  { anchorAngle: Math.PI * 1.75, orbitRatio: 0.018, verticalScale: 1, angle: Math.PI * 1.9, angularSpeed: -1.18 }
+];
+const levelFourHazardPaths = [
+  { orbitRatio: 0.12, speed: 0.82, phase: 0, color: "#44e5ff", radius: 15 },
+  { orbitRatio: 0.14, speed: -1.04, phase: Math.PI * 0.55, color: "#ffb44d", radius: 16 },
+  { orbitRatio: 0.16, speed: 0.94, phase: Math.PI * 1.1, color: "#ff4f86", radius: 14 },
+  { orbitRatio: 0.18, speed: -1.2, phase: Math.PI * 1.6, color: "#a57bff", radius: 15 }
+];
 const laserBeamCount = 3;
 const laserBeamThickness = 8;
 const obstacleCycleDurations = { warning: 1.6, active: 4.8, inactive: 1.6 };
+const levelFourHazardCycleDurations = { warning: 2.5, active: 4.8, inactive: 2.2 };
+const levelFourRotatingBladeCount = 4;
 const levelThreeObstaclePatterns = [
   { lengthRatio: 0.26, speed: 0.86, phase: 0 },
   { lengthRatio: 0.21, speed: -0.62, phase: Math.PI * 0.5 }
@@ -125,7 +155,7 @@ const levelProgressionRules = [
   { id: 1, unlockAfter: null, playable: true },
   { id: 2, unlockAfter: 1, playable: true },
   { id: 3, unlockAfter: 2, playable: true },
-  { id: 4, unlockAfter: 3, playable: false },
+  { id: 4, unlockAfter: 3, playable: true },
   { id: 5, unlockAfter: 4, playable: false }
 ];
 const orbs = [];
@@ -158,6 +188,14 @@ function getDifficultyConfig() {
 
 function getLevelStatusText() {
   return `LEVEL 0${currentLevel} / ${getLevelConfig().name} / ${getDifficultyConfig().label}`;
+}
+
+function getLevelFourLaneRadius() {
+  return Math.min(canvasWidth, canvasHeight) * 0.4;
+}
+
+function getLevelFourRouteWidth() {
+  return Math.min(canvasWidth, canvasHeight) * 0.065;
 }
 
 function renderDifficultySelection() {
@@ -218,6 +256,14 @@ function getHazardRadius() {
 }
 
 function getSafePlayerPosition() {
+  if (currentLevel === 4) {
+    const laneRadius = getLevelFourLaneRadius();
+    return {
+      x: canvasWidth / 2,
+      y: clamp(canvasHeight / 2 + laneRadius, player.radius, canvasHeight - player.radius)
+    };
+  }
+
   const safeDistance = getHazardRadius() + player.radius + 32;
   return {
     x: canvasWidth / 2,
@@ -227,11 +273,16 @@ function getSafePlayerPosition() {
 
 function isPlayerTouchingHazard() {
   const distanceFromCenter = Math.hypot(player.x - canvasWidth / 2, player.y - canvasHeight / 2);
+  const timedHazardsActive = currentLevel !== 4 || getLevelFourHazardPhase() === "active";
+  const rotatingSegments = currentLevel === 4
+    ? (timedHazardsActive ? getLevelFourRotatingBladeSegments() : [])
+    : getRotatingLaserSegments();
+
   return distanceFromCenter <= player.radius + getHazardRadius()
-    || movingHazards.some((hazard) => (
+    || (timedHazardsActive && movingHazards.some((hazard) => (
       Math.hypot(player.x - hazard.x, player.y - hazard.y) <= player.radius + hazard.radius
-    ))
-    || getRotatingLaserSegments().some((segment) => (
+    )))
+    || rotatingSegments.some((segment) => (
       distanceFromPointToSegment(
         player.x,
         player.y,
@@ -261,7 +312,7 @@ function handleHazardCollision() {
   lives = Math.max(0, lives - 1);
   livesValue.textContent = String(lives);
   placePlayerAtSafeStart();
-  hazardInvulnerabilityRemaining = currentLevel === 3 ? 0.9 : 0;
+  hazardInvulnerabilityRemaining = currentLevel >= 3 ? 0.9 : 0;
   collisionFeedback = true;
   gameStatus.textContent = `${getLevelStatusText()} — HAZARD HIT / POSITION RESET`;
   gameContainer.classList.add("has-collision");
@@ -333,7 +384,58 @@ function getRotatingLaserSegments() {
   });
 }
 
+function getLevelFourHazardPhase() {
+  if (currentLevel !== 4) {
+    return "inactive";
+  }
+
+  const { warning, active, inactive } = levelFourHazardCycleDurations;
+  const cycleDuration = warning + active + inactive;
+  const cyclePosition = hazardAnimationTime % cycleDuration;
+  if (cyclePosition < warning) {
+    return "warning";
+  }
+  if (cyclePosition < warning + active) {
+    return "active";
+  }
+  return "inactive";
+}
+
+function getLevelFourRotatingBladeSegments() {
+  if (currentLevel !== 4) {
+    return [];
+  }
+
+  const centerX = canvasWidth / 2;
+  const centerY = canvasHeight / 2;
+  const size = Math.min(canvasWidth, canvasHeight);
+  const startRadius = getHazardRadius() * 0.9;
+  const thickness = clamp(size * 0.014, 7, 11) * getDifficultyConfig().movingHazardScale;
+  const routeInnerRadius = getLevelFourLaneRadius() - getLevelFourRouteWidth() / 2;
+  const maximumEndRadius = routeInnerRadius - player.radius - thickness / 2 - 8;
+  const endRadius = Math.min(
+    Math.max(getHazardRadius() + player.radius + 12, size * 0.27),
+    Math.max(startRadius + 8, maximumEndRadius)
+  );
+
+  return Array.from({ length: levelFourRotatingBladeCount }, (_, index) => {
+    const angle = hazardAnimationTime * 0.96 + (index / levelFourRotatingBladeCount) * Math.PI * 2;
+    return {
+      startX: centerX + Math.cos(angle) * startRadius,
+      startY: centerY + Math.sin(angle) * startRadius,
+      endX: centerX + Math.cos(angle) * endRadius,
+      endY: centerY + Math.sin(angle) * endRadius,
+      thickness,
+      color: ["#ff4f86", "#55e8ff", "#ffc759", "#a57bff"][index]
+    };
+  });
+}
+
 function getStaticObstacles() {
+  if (currentLevel === 4) {
+    return [];
+  }
+
   const size = Math.min(canvasWidth, canvasHeight);
   const width = clamp(size * 0.075, 26, 56);
   const height = clamp(size * 0.055, 20, 40);
@@ -483,9 +585,12 @@ function updateOrbPosition(orb) {
 
 function createOrb(avoidNearby, orbitalSlot = 0) {
   const radius = randomBetween(9, 12);
-  const orbitalPath = currentLevel >= 2
-    ? levelOrbPaths[orbitalSlot % levelOrbPaths.length]
-    : null;
+  const isLevelFourOrb = currentLevel === 4;
+  const orbitalPath = isLevelFourOrb
+    ? levelFourOrbPaths[orbitalSlot % levelFourOrbPaths.length]
+    : currentLevel >= 2
+      ? levelOrbPaths[orbitalSlot % levelOrbPaths.length]
+      : null;
   const orbitRatio = orbitalPath ? orbitalPath.orbitRatio : randomBetween(0.035, 0.075);
   const orbitRadius = Math.min(canvasWidth, canvasHeight) * orbitRatio;
   const margin = radius + orbitRadius;
@@ -501,8 +606,12 @@ function createOrb(avoidNearby, orbitalSlot = 0) {
       x: 0,
       y: 0,
       radius,
-      anchorX: randomBetween(margin, Math.max(margin, canvasWidth - margin)) / canvasWidth,
-      anchorY: randomBetween(margin, Math.max(margin, canvasHeight - margin)) / canvasHeight,
+      anchorX: isLevelFourOrb
+        ? 0.5 + Math.cos(orbitalPath.anchorAngle) * getLevelFourLaneRadius() / canvasWidth
+        : randomBetween(margin, Math.max(margin, canvasWidth - margin)) / canvasWidth,
+      anchorY: isLevelFourOrb
+        ? 0.5 + Math.sin(orbitalPath.anchorAngle) * getLevelFourLaneRadius() / canvasHeight
+        : randomBetween(margin, Math.max(margin, canvasHeight - margin)) / canvasHeight,
       orbitRatio,
       orbitVerticalScale: orbitalPath ? orbitalPath.verticalScale : randomBetween(0.72, 1.08),
       angle: orbitalPath ? orbitalPath.angle : Math.random() * Math.PI * 2,
@@ -700,6 +809,94 @@ function drawLevelThreeObstacles() {
   }
 }
 
+function drawLevelFourSafeRoute() {
+  if (currentLevel !== 4) {
+    return;
+  }
+
+  const radius = getLevelFourLaneRadius();
+  const routeWidth = getLevelFourRouteWidth();
+  context.save();
+  context.beginPath();
+  context.arc(canvasWidth / 2, canvasHeight / 2, radius, 0, Math.PI * 2);
+  context.strokeStyle = "rgba(60, 220, 255, 0.14)";
+  context.lineWidth = routeWidth;
+  context.stroke();
+  context.beginPath();
+  context.arc(canvasWidth / 2, canvasHeight / 2, radius, 0, Math.PI * 2);
+  context.strokeStyle = "rgba(93, 231, 255, 0.68)";
+  context.lineWidth = 1.5;
+  context.setLineDash([6, 8]);
+  context.stroke();
+  context.restore();
+}
+
+function drawLevelFourHazards() {
+  const phase = getLevelFourHazardPhase();
+  if (currentLevel !== 4) {
+    return;
+  }
+
+  const phaseStyle = {
+    warning: { color: "#ffd166", alpha: 0.82, dash: [8, 6] },
+    active: { color: "#ff4f86", alpha: 0.96, dash: [] },
+    inactive: { color: "#8da0b4", alpha: 0.24, dash: [3, 8] }
+  }[phase];
+
+  movingHazards.forEach((hazard, index) => {
+    context.save();
+    context.globalAlpha = phaseStyle.alpha;
+    if (phase !== "active") {
+      context.beginPath();
+      context.arc(hazard.x, hazard.y, hazard.radius * 1.8, 0, Math.PI * 2);
+      context.strokeStyle = phaseStyle.color;
+      context.lineWidth = 2;
+      context.setLineDash(phaseStyle.dash);
+      context.stroke();
+    }
+    drawMovingHazard(hazard, index);
+    context.restore();
+  });
+
+  getLevelFourRotatingBladeSegments().forEach((segment) => {
+    const color = phase === "active" ? segment.color : phaseStyle.color;
+    context.save();
+    context.globalAlpha = phaseStyle.alpha;
+    context.lineCap = "round";
+    context.setLineDash(phaseStyle.dash);
+    context.shadowColor = color;
+    context.shadowBlur = phase === "active" ? 16 : 8;
+    context.beginPath();
+    context.moveTo(segment.startX, segment.startY);
+    context.lineTo(segment.endX, segment.endY);
+    context.strokeStyle = color;
+    context.lineWidth = phase === "inactive" ? 2 : segment.thickness;
+    context.stroke();
+    if (phase === "active") {
+      context.setLineDash([]);
+      context.shadowBlur = 0;
+      context.beginPath();
+      context.moveTo(segment.startX, segment.startY);
+      context.lineTo(segment.endX, segment.endY);
+      context.strokeStyle = "rgba(255, 255, 255, 0.88)";
+      context.lineWidth = Math.max(2, segment.thickness * 0.2);
+      context.stroke();
+    }
+    context.restore();
+  });
+
+  if (phase === "warning") {
+    context.save();
+    context.shadowColor = phaseStyle.color;
+    context.shadowBlur = 12;
+    context.fillStyle = "#ffe4a0";
+    context.font = "700 12px Consolas, 'Courier New', monospace";
+    context.textAlign = "center";
+    context.fillText("WARNING — HAZARDS ARMING", canvasWidth / 2, canvasHeight * 0.14);
+    context.restore();
+  }
+}
+
 function drawHazard() {
   const centerX = canvasWidth / 2;
   const centerY = canvasHeight / 2;
@@ -794,6 +991,13 @@ function drawRotatingLasers() {
 function updateMovingHazards() {
   movingHazards.forEach((hazard) => {
     const progress = hazard.phase + hazardAnimationTime * hazard.speed;
+    if (hazard.pattern === "orbit") {
+      const orbitRadius = Math.min(canvasWidth, canvasHeight) * hazard.orbitRatio;
+      hazard.x = canvasWidth / 2 + Math.cos(progress) * orbitRadius;
+      hazard.y = canvasHeight / 2 + Math.sin(progress) * orbitRadius;
+      return;
+    }
+
     hazard.x = canvasWidth * (
       hazard.centerX + Math.cos(progress) * hazard.horizontalAmplitude
     );
@@ -805,16 +1009,18 @@ function updateMovingHazards() {
 
 function initializeMovingHazards() {
   movingHazards.length = 0;
-  if (currentLevel !== 2) {
+  if (currentLevel !== 2 && currentLevel !== 4) {
     return;
   }
 
-  movingHazardPaths.forEach((path) => {
+  const paths = currentLevel === 4 ? levelFourHazardPaths : movingHazardPaths;
+  paths.forEach((path) => {
     movingHazards.push({
       ...path,
+      pattern: currentLevel === 4 ? "orbit" : "sweep",
       x: 0,
       y: 0,
-      radius: 14 * getDifficultyConfig().movingHazardScale
+      radius: (path.radius || 14) * getDifficultyConfig().movingHazardScale
     });
   });
   updateMovingHazards();
@@ -1052,11 +1258,16 @@ function renderFrame(timestamp) {
 
   if (gameState !== "menu") {
     drawStaticObstacles();
+    drawLevelFourSafeRoute();
     drawLevelThreeObstacles();
     orbs.forEach(drawOrb);
     drawHazard();
     drawRotatingLasers();
-    movingHazards.forEach(drawMovingHazard);
+    if (currentLevel === 4) {
+      drawLevelFourHazards();
+    } else {
+      movingHazards.forEach(drawMovingHazard);
+    }
     drawPlayer();
     drawCollisionFeedback();
   }
@@ -1143,8 +1354,8 @@ function showGameStateOverlay(state, message) {
   stateTitle.textContent = stateTitles[state];
   stateMessage.textContent = message;
   resumeButton.hidden = state !== "paused";
-  nextLevelButton.hidden = state !== "won" || currentLevel >= 3;
-  nextLevelButton.disabled = state !== "won" || currentLevel >= 3;
+  nextLevelButton.hidden = state !== "won" || currentLevel >= 4;
+  nextLevelButton.disabled = state !== "won" || currentLevel >= 4;
   if (!gameStateOverlay.open) {
     gameStateOverlay.showModal();
   }
@@ -1250,7 +1461,7 @@ function showLevelIntro(level, resetRun) {
   });
   levelIntroInstructionItems[3].textContent = resetRun
     ? `${difficulty.label} starts with ${startingTime} seconds and ${startingLives} lives. Press P to pause; resume with the on-screen button.`
-    : `${startingTime} seconds and ${startingLives} lives carry over from Level 1. Press P to pause; resume with the on-screen button.`;
+    : `${startingTime} seconds and ${startingLives} lives carry over from the previous level. Press P to pause; resume with the on-screen button.`;
   beginLevelButton.textContent = config.startLabel;
   if (gameStateOverlay.open) {
     gameStateOverlay.close();
@@ -1262,7 +1473,7 @@ function showLevelIntro(level, resetRun) {
 
 function showNextLevelIntro() {
   const nextLevel = currentLevel + 1;
-  if (gameState !== "won" || currentLevel >= 3 || !isLevelUnlocked(nextLevel)) {
+  if (gameState !== "won" || currentLevel >= 4 || !isLevelUnlocked(nextLevel)) {
     return;
   }
   showLevelIntro(nextLevel, false);
