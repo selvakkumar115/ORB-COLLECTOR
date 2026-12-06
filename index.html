@@ -121,11 +121,26 @@
 
       <footer class="menu-footer">
         <p class="footer-note"><span class="footer-mark" aria-hidden="true">✦</span> YOUR NEXT ARCADE OBSESSION</p>
-        <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="true" aria-label="Toggle sound setting">
-          <span class="sound-indicator" aria-hidden="true"></span>
-          <span>SOUND</span>
-          <span class="sound-setting" id="sound-setting">ON</span>
-        </button>
+        <div class="audio-controls" aria-label="Audio settings">
+          <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="true" aria-label="Turn sound off">
+            <span class="sound-indicator" aria-hidden="true"></span>
+            <span>SOUND</span>
+            <span class="sound-setting" id="sound-setting">ON</span>
+          </button>
+          <div class="volume-controls">
+            <label class="volume-control" for="music-volume">
+              <span>MUSIC</span>
+              <input id="music-volume" type="range" min="0" max="100" value="45" aria-label="Music volume">
+              <output id="music-volume-value" for="music-volume">45%</output>
+            </label>
+            <label class="volume-control" for="effects-volume">
+              <span>SFX</span>
+              <input id="effects-volume" type="range" min="0" max="100" value="70" aria-label="Sound effects volume">
+              <output id="effects-volume-value" for="effects-volume">70%</output>
+            </label>
+          </div>
+          <p class="audio-status" id="audio-status" role="status" hidden></p>
+        </div>
       </footer>
     </section>
 

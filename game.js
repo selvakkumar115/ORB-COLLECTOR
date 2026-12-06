@@ -354,6 +354,7 @@ function handleHazardCollision() {
     return;
   }
 
+  playCollisionSound();
   const shieldIsActive = activePowerUps.shield > 0;
   const impactX = player.x;
   const impactY = player.y;
@@ -391,6 +392,7 @@ function handleObstacleCollision() {
     return;
   }
 
+  playCollisionSound();
   pressedKeys.forEach((key) => blockedMovementKeys.add(key));
   pressedKeys.clear();
   placePlayerAtSafeStart();
@@ -820,6 +822,7 @@ function collectOrbs() {
     const distanceY = player.y - orb.y;
 
     if (distanceX * distanceX + distanceY * distanceY <= touchDistance * touchDistance) {
+      playCollectionSound();
       emitParticleBurst(
         orb.x,
         orb.y,
@@ -1086,6 +1089,7 @@ function collectPowerUp() {
   }
 
   const definition = powerUpDefinitions[availablePowerUp.type];
+  playPowerUpSound(availablePowerUp.type);
   activePowerUps[availablePowerUp.type] = definition.duration;
   availablePowerUp = null;
   powerUpSpawnRemaining = getLevelConfig().powerUpSpawnInterval || powerUpSpawnInterval;
@@ -1933,6 +1937,11 @@ const dialogContents = [howToPlayContent, levelSelectContent];
 const dialogClose = document.getElementById("dialog-close");
 const soundToggle = document.getElementById("sound-toggle");
 const soundSetting = document.getElementById("sound-setting");
+const musicVolume = document.getElementById("music-volume");
+const effectsVolume = document.getElementById("effects-volume");
+const musicVolumeValue = document.getElementById("music-volume-value");
+const effectsVolumeValue = document.getElementById("effects-volume-value");
+const audioStatus = document.getElementById("audio-status");
 const menuScreen = document.querySelector(".menu-screen");
 const gameContainer = document.querySelector(".game-container");
 const gameHud = document.getElementById("game-hud");
@@ -1993,6 +2002,206 @@ const movementKeys = new Set([
   "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"
 ]);
 let lastDialogTrigger = null;
+let audioContext = null;
+let masterGain = null;
+let musicGain = null;
+let effectsGain = null;
+let musicTimer = null;
+let musicStep = 0;
+let musicNextStepTime = 0;
+let soundEnabled = soundToggle.getAttribute("aria-pressed") === "true";
+
+const musicMelody = [72, 79, 84, 79, 76, 83, 88, 83, 74, 81, 86, 81, 76, 83, 88, 83];
+const musicBass = [48, 48, 43, 43, 45, 45, 41, 41];
+const musicStepDuration = 0.22;
+
+function showAudioError(message, error) {
+  audioStatus.textContent = message;
+  audioStatus.hidden = false;
+  console.error("ORB COLLECTOR audio error:", error);
+}
+
+function updateAudioMix() {
+  if (!audioContext || !masterGain || !musicGain || !effectsGain) {
+    return;
+  }
+
+  const now = audioContext.currentTime;
+  masterGain.gain.cancelScheduledValues(now);
+  musicGain.gain.cancelScheduledValues(now);
+  effectsGain.gain.cancelScheduledValues(now);
+  masterGain.gain.setTargetAtTime(soundEnabled ? 1 : 0, now, 0.035);
+  musicGain.gain.setTargetAtTime(Number(musicVolume.value) / 100, now, 0.035);
+  effectsGain.gain.setTargetAtTime(Number(effectsVolume.value) / 100, now, 0.035);
+}
+
+function initializeAudio() {
+  if (audioContext) {
+    return true;
+  }
+
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextConstructor) {
+    showAudioError("Audio is not supported by this browser.", new Error("Web Audio API unavailable."));
+    return false;
+  }
+
+  try {
+    audioContext = new AudioContextConstructor();
+  } catch (error) {
+    showAudioError("Audio could not be initialized.", error);
+    return false;
+  }
+
+  masterGain = audioContext.createGain();
+  musicGain = audioContext.createGain();
+  effectsGain = audioContext.createGain();
+  musicGain.connect(masterGain);
+  effectsGain.connect(masterGain);
+  masterGain.connect(audioContext.destination);
+  updateAudioMix();
+  audioStatus.hidden = true;
+  return true;
+}
+
+function canPlayBackgroundMusic() {
+  return gameState !== "paused" && gameState !== "won" && gameState !== "game-over";
+}
+
+function ensureAudioStarted() {
+  if (!soundEnabled || !initializeAudio()) {
+    return;
+  }
+
+  if (audioContext.state === "running") {
+    if (canPlayBackgroundMusic()) {
+      startBackgroundMusic();
+    }
+    return;
+  }
+
+  void audioContext.resume().then(() => {
+    audioStatus.hidden = true;
+    updateAudioMix();
+    if (soundEnabled && canPlayBackgroundMusic()) {
+      startBackgroundMusic();
+    }
+  }).catch((error) => {
+    showAudioError("Audio could not start. Try interacting with the game again.", error);
+  });
+}
+
+function midiToFrequency(note) {
+  return 440 * (2 ** ((note - 69) / 12));
+}
+
+function scheduleTone(frequency, duration, waveform, peak, destination, startTime, endFrequency) {
+  if (!audioContext || audioContext.state !== "running" || !soundEnabled) {
+    return;
+  }
+
+  const start = startTime === undefined ? audioContext.currentTime + 0.01 : startTime;
+  const end = start + duration;
+  const oscillator = audioContext.createOscillator();
+  const envelope = audioContext.createGain();
+  oscillator.type = waveform;
+  oscillator.frequency.setValueAtTime(frequency, start);
+  if (endFrequency && endFrequency !== frequency) {
+    oscillator.frequency.exponentialRampToValueAtTime(endFrequency, end);
+  }
+  envelope.gain.setValueAtTime(0.0001, start);
+  envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), start + Math.min(0.018, duration / 3));
+  envelope.gain.exponentialRampToValueAtTime(0.0001, end);
+  oscillator.connect(envelope);
+  envelope.connect(destination);
+  oscillator.start(start);
+  oscillator.stop(end + 0.02);
+}
+
+function scheduleMusicStep(time, step) {
+  const melodyNote = musicMelody[step];
+  scheduleTone(midiToFrequency(melodyNote), 0.17, "triangle", 0.12, musicGain, time);
+  if (step % 2 === 1) {
+    scheduleTone(midiToFrequency(melodyNote - 12), 0.1, "sine", 0.045, musicGain, time + 0.11);
+  }
+  if (step % 4 === 0) {
+    const bassNote = musicBass[Math.floor(step / 2) % musicBass.length];
+    scheduleTone(midiToFrequency(bassNote), 0.38, "sawtooth", 0.075, musicGain, time);
+  }
+}
+
+function startBackgroundMusic() {
+  if (!audioContext || audioContext.state !== "running" || !soundEnabled || musicTimer !== null) {
+    return;
+  }
+
+  musicNextStepTime = audioContext.currentTime + 0.04;
+  musicTimer = window.setInterval(() => {
+    if (!audioContext || audioContext.state !== "running" || !soundEnabled) {
+      return;
+    }
+
+    const scheduleUntil = audioContext.currentTime + 0.14;
+    while (musicNextStepTime < scheduleUntil) {
+      scheduleMusicStep(musicNextStepTime, musicStep);
+      musicNextStepTime += musicStepDuration;
+      musicStep = (musicStep + 1) % musicMelody.length;
+    }
+  }, 70);
+}
+
+function stopBackgroundMusic() {
+  if (musicTimer !== null) {
+    window.clearInterval(musicTimer);
+    musicTimer = null;
+  }
+}
+
+function playCollectionSound() {
+  if (!audioContext || audioContext.state !== "running" || !soundEnabled) {
+    return;
+  }
+  const now = audioContext.currentTime + 0.01;
+  scheduleTone(880, 0.14, "sine", 0.24, effectsGain, now);
+  scheduleTone(1174.66, 0.18, "triangle", 0.2, effectsGain, now + 0.075);
+}
+
+function playCollisionSound() {
+  if (!audioContext || audioContext.state !== "running" || !soundEnabled) {
+    return;
+  }
+  scheduleTone(196, 0.34, "sawtooth", 0.28, effectsGain, audioContext.currentTime + 0.01, 65);
+}
+
+function playPowerUpSound(type) {
+  if (!audioContext || audioContext.state !== "running" || !soundEnabled) {
+    return;
+  }
+  const startingNotes = { speedBoost: 67, shield: 72, slowMotion: 64 };
+  const firstNote = startingNotes[type];
+  const now = audioContext.currentTime + 0.01;
+  [0, 4, 7].forEach((interval, index) => {
+    scheduleTone(midiToFrequency(firstNote + interval), 0.16, "triangle", 0.18, effectsGain, now + index * 0.075);
+  });
+}
+
+function playGameStateSound(state) {
+  if (!audioContext || audioContext.state !== "running" || !soundEnabled) {
+    return;
+  }
+  const notes = state === "won" ? [72, 76, 79, 84] : [67, 62, 57, 50];
+  const now = audioContext.currentTime + 0.01;
+  notes.forEach((note, index) => {
+    scheduleTone(
+      midiToFrequency(note),
+      state === "won" ? 0.32 : 0.38,
+      state === "won" ? "triangle" : "sawtooth",
+      0.2,
+      effectsGain,
+      now + index * 0.12
+    );
+  });
+}
 
 function openMenuDialog(title, content, trigger) {
   dialogContents.forEach((section) => {
@@ -2027,6 +2236,8 @@ function showGameStateOverlay(state, message) {
 
 function finishGame(state, message) {
   gameState = state;
+  stopBackgroundMusic();
+  playGameStateSound(state);
   if (state === "won") {
     completedLevels.add(currentLevel);
     renderLevelSelect();
@@ -2042,6 +2253,7 @@ function pauseGame() {
   }
 
   gameState = "paused";
+  stopBackgroundMusic();
   pressedKeys.clear();
   blockedMovementKeys.clear();
   showGameStateOverlay("paused", "Movement and the countdown are paused.");
@@ -2053,6 +2265,7 @@ function resumeGame() {
   }
 
   gameState = "playing";
+  ensureAudioStarted();
   gameStateOverlay.close();
   previousFrameTime = 0;
   pauseButton.focus();
@@ -2098,6 +2311,7 @@ function startLevel(level, resetRun) {
   previousFrameTime = 0;
   menuScreen.hidden = true;
   gameHud.hidden = false;
+  ensureAudioStarted();
   pauseButton.focus();
 }
 
@@ -2164,12 +2378,14 @@ function returnToMenu() {
   }
 
   gameState = "menu";
+  stopBackgroundMusic();
   pressedKeys.clear();
   blockedMovementKeys.clear();
   collisionFeedback = false;
   gameContainer.classList.remove("has-collision");
   menuScreen.hidden = false;
   gameHud.hidden = true;
+  ensureAudioStarted();
   playButton.focus();
 }
 
@@ -2266,9 +2482,28 @@ menuDialog.addEventListener("close", () => {
 });
 
 soundToggle.addEventListener("click", () => {
-  const isSoundOn = soundToggle.getAttribute("aria-pressed") !== "true";
-  soundToggle.setAttribute("aria-pressed", String(isSoundOn));
-  soundSetting.textContent = isSoundOn ? "ON" : "OFF";
+  soundEnabled = !soundEnabled;
+  soundToggle.setAttribute("aria-pressed", String(soundEnabled));
+  soundToggle.setAttribute("aria-label", soundEnabled ? "Turn sound off" : "Turn sound on");
+  soundSetting.textContent = soundEnabled ? "ON" : "OFF";
+  updateAudioMix();
+  if (soundEnabled) {
+    ensureAudioStarted();
+    if (gameState === "playing") {
+      startBackgroundMusic();
+    }
+  } else {
+    stopBackgroundMusic();
+  }
+});
+
+musicVolume.addEventListener("input", () => {
+  musicVolumeValue.value = `${musicVolume.value}%`;
+  updateAudioMix();
+});
+effectsVolume.addEventListener("input", () => {
+  effectsVolumeValue.value = `${effectsVolume.value}%`;
+  updateAudioMix();
 });
 
 renderDifficultySelection();
