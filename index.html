@@ -10,7 +10,7 @@
 </head>
 <body>
   <main class="game-container" aria-label="ORB COLLECTOR game">
-    <canvas id="game-canvas" aria-label="ORB COLLECTOR player, collectible orbs, and central hazard canvas">
+    <canvas id="game-canvas" aria-label="ORB COLLECTOR player, collectible orbs, and central and moving hazards canvas">
       Your browser does not support HTML5 Canvas.
     </canvas>
 
@@ -67,14 +67,14 @@
 
     <dialog class="level-intro-dialog" id="level-intro-dialog" aria-labelledby="level-intro-title">
       <div class="level-intro-panel">
-        <p class="state-eyebrow">LEVEL 01 <span>/</span> TRAINING SIMULATION</p>
+        <p class="state-eyebrow" id="level-intro-eyebrow">LEVEL 01 <span>/</span> TRAINING SIMULATION</p>
         <h2 id="level-intro-title">ORB TRAINING</h2>
-        <p class="level-intro-objective">OBJECTIVE: COLLECT 10 ORBS</p>
-        <ul class="level-intro-instructions">
-          <li>Move with W, A, S, D or the arrow keys.</li>
-          <li>Collect the single orbiting orb; a new target appears after each collection.</li>
-          <li>Avoid the central hazard and the static barriers. Hazard hits cost one life.</li>
-          <li>You have 60 seconds. Press P to pause; resume with the on-screen button.</li>
+        <p class="level-intro-objective" id="level-intro-objective">OBJECTIVE: COLLECT 10 ORBS</p>
+        <ul class="level-intro-instructions" id="level-intro-instructions">
+          <li id="level-intro-instruction-1">Move with W, A, S, D or the arrow keys.</li>
+          <li id="level-intro-instruction-2">Collect the single orbiting orb; a new target appears after each collection.</li>
+          <li id="level-intro-instruction-3">Avoid the central hazard and the static barriers. Hazard hits cost one life.</li>
+          <li id="level-intro-instruction-4">You have 60 seconds. Press P to pause; resume with the on-screen button.</li>
         </ul>
         <div class="level-intro-actions">
           <button class="state-button state-button--primary" id="begin-level-button" type="button">START TRAINING</button>
@@ -126,17 +126,17 @@
         </div>
         <h2 id="dialog-title"></h2>
         <div class="dialog-content" id="how-to-play-content" hidden>
-          <p class="dialog-description">Move with W, A, S, D or the arrow keys. In Orb Training, collect 10 orbs one at a time to complete the level; each orb is worth 10 points. Avoid the central hazard and static barriers. Hazard hits cost one of your three lives and reset your position. The 60-second countdown also ends the game. Press P to pause, then use RESUME to continue.</p>
+          <p class="dialog-description">Move with W, A, S, D or the arrow keys. Orb Training requires 10 single targets; Cyber Drift requires 15 collections while both targets are active. Every collection adds 10 points. Avoid the central hazard, static barriers, and Cyber Drift's moving sentinels. You have three lives and a 60-second countdown across the run. Press P to pause, then use RESUME to continue.</p>
         </div>
         <div class="dialog-content" id="level-select-content" hidden>
           <div class="level-grid" aria-label="Five level visual previews">
             <article class="level-card"><span class="level-number">01</span><h3>ORB TRAINING</h3><span class="level-label">AVAILABLE</span></article>
-            <article class="level-card"><span class="level-number">02</span><h3>CYBER DRIFT</h3><span class="level-label">PREVIEW</span></article>
+            <article class="level-card"><span class="level-number">02</span><h3>CYBER DRIFT</h3><span class="level-label">AVAILABLE</span></article>
             <article class="level-card"><span class="level-number">03</span><h3>VOID RUNNER</h3><span class="level-label">PREVIEW</span></article>
             <article class="level-card"><span class="level-number">04</span><h3>STARFALL</h3><span class="level-label">PREVIEW</span></article>
             <article class="level-card"><span class="level-number">05</span><h3>FINAL FRONTIER</h3><span class="level-label">PREVIEW</span></article>
           </div>
-          <p class="preview-note">Visual previews only. Level progression is not available yet.</p>
+          <p class="preview-note">Reach Cyber Drift by completing Level 1. Levels 3–5 are visual previews only.</p>
         </div>
       </div>
     </dialog>

@@ -313,6 +313,10 @@ body {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.game-state-overlay[data-state="won"][data-level="2"] .state-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .state-message {
   margin: 0.85rem 0 1.75rem;
   color: #a6bbcf;
@@ -898,6 +902,10 @@ h1 span {
   }
 
   .state-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .game-state-overlay[data-state="won"][data-level="2"] .state-actions {
     grid-template-columns: 1fr;
   }
 

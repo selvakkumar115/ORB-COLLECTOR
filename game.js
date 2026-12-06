@@ -12,10 +12,8 @@ const player = {
   rotation: 0,
   animationTime: 0
 };
-const orbCount = 1;
 const initialLives = 3;
 const initialTimeSeconds = 60;
-const orbsToWin = 10;
 const orbPalette = [
   { core: "#a9fbff", edge: "#0da9ff", glow: "rgba(35, 205, 255, 0.95)", halo: "rgba(71, 225, 255, 0.55)" },
   { core: "#ffe6b5", edge: "#ff7d32", glow: "rgba(255, 133, 57, 0.9)", halo: "rgba(255, 177, 88, 0.52)" },
@@ -23,11 +21,53 @@ const orbPalette = [
   { core: "#d8ffbb", edge: "#4bc779", glow: "rgba(77, 227, 139, 0.9)", halo: "rgba(137, 255, 170, 0.5)" },
   { core: "#fff7a6", edge: "#e5aa28", glow: "rgba(255, 198, 55, 0.92)", halo: "rgba(255, 225, 107, 0.52)" }
 ];
+const levelConfigs = {
+  1: {
+    name: "ORB TRAINING",
+    eyebrow: "LEVEL 01 / TRAINING SIMULATION",
+    objective: "OBJECTIVE: COLLECT 10 ORBS",
+    startLabel: "START TRAINING",
+    orbCount: 1,
+    collectionGoal: 10,
+    instructions: [
+      "Move with W, A, S, D or the arrow keys.",
+      "Collect the single orbiting orb; a new target appears after each collection.",
+      "Avoid the central hazard and the static barriers. Hazard hits cost one life.",
+      "You have 60 seconds. Press P to pause; resume with the on-screen button."
+    ],
+    completionMessage: "Orb Training complete. Cyber Drift is ready."
+  },
+  2: {
+    name: "CYBER DRIFT",
+    eyebrow: "LEVEL 02 / SENTINEL SECTOR",
+    objective: "OBJECTIVE: COLLECT 15 ORBS",
+    startLabel: "START CYBER DRIFT",
+    orbCount: 2,
+    collectionGoal: 15,
+    instructions: [
+      "Move with W, A, S, D or the arrow keys.",
+      "Collect both orbiting orbs; each target follows its own path and respawns when collected.",
+      "Avoid the central hazard, static barriers, and two moving side-lane sentinels.",
+      "You have 60 seconds and carry your remaining lives from Level 1. Press P to pause."
+    ],
+    completionMessage: "Cyber Drift complete. All targets secured."
+  }
+};
+const movingHazardPaths = [
+  { centerX: 0.17, horizontalAmplitude: 0.05, verticalAmplitude: 0.11, speed: 0.82, phase: 0, color: "#44e5ff" },
+  { centerX: 0.83, horizontalAmplitude: 0.05, verticalAmplitude: 0.11, speed: -1.03, phase: Math.PI * 0.65, color: "#ffb44d" }
+];
+const dualOrbPaths = [
+  { orbitRatio: 0.045, verticalScale: 0.72, angle: 0, angularSpeed: 0.78 },
+  { orbitRatio: 0.075, verticalScale: 1.08, angle: Math.PI * 0.65, angularSpeed: -0.98 }
+];
 const orbs = [];
+const movingHazards = [];
 const blockedMovementKeys = new Set();
 const movementSpeed = 280;
 const pressedKeys = new Set();
 let gameState = "menu";
+let currentLevel = 1;
 let collisionFeedback = false;
 let canvasWidth = 0;
 let canvasHeight = 0;
@@ -37,6 +77,14 @@ let score = 0;
 let lives = initialLives;
 let timeRemaining = initialTimeSeconds;
 let collectedOrbs = 0;
+
+function getLevelConfig() {
+  return levelConfigs[currentLevel];
+}
+
+function getLevelStatusText() {
+  return `LEVEL 0${currentLevel} / ${getLevelConfig().name}`;
+}
 
 function getHazardRadius() {
   return Math.max(40, Math.min(canvasWidth, canvasHeight) * 0.12);
@@ -52,7 +100,10 @@ function getSafePlayerPosition() {
 
 function isPlayerTouchingHazard() {
   const distanceFromCenter = Math.hypot(player.x - canvasWidth / 2, player.y - canvasHeight / 2);
-  return distanceFromCenter <= player.radius + getHazardRadius();
+  return distanceFromCenter <= player.radius + getHazardRadius()
+    || movingHazards.some((hazard) => (
+      Math.hypot(player.x - hazard.x, player.y - hazard.y) <= player.radius + hazard.radius
+    ));
 }
 
 function placePlayerAtSafeStart() {
@@ -74,7 +125,7 @@ function handleHazardCollision() {
   livesValue.textContent = String(lives);
   placePlayerAtSafeStart();
   collisionFeedback = true;
-  gameStatus.textContent = "HAZARD HIT — POSITION RESET";
+  gameStatus.textContent = `${getLevelStatusText()} — HAZARD HIT / POSITION RESET`;
   gameContainer.classList.add("has-collision");
 
   if (lives === 0) {
@@ -169,9 +220,12 @@ function updateOrbPosition(orb) {
   orb.y = centerY + Math.sin(orb.angle) * orbitRadius * orb.orbitVerticalScale;
 }
 
-function createOrb(avoidNearby) {
+function createOrb(avoidNearby, orbitalSlot = 0) {
   const radius = randomBetween(9, 12);
-  const orbitRatio = randomBetween(0.035, 0.075);
+  const dualOrbPath = currentLevel === 2
+    ? dualOrbPaths[orbitalSlot % dualOrbPaths.length]
+    : null;
+  const orbitRatio = dualOrbPath ? dualOrbPath.orbitRatio : randomBetween(0.035, 0.075);
   const orbitRadius = Math.min(canvasWidth, canvasHeight) * orbitRatio;
   const margin = radius + orbitRadius;
   let bestOrb = null;
@@ -179,7 +233,9 @@ function createOrb(avoidNearby) {
   const attempts = avoidNearby ? 24 : 1;
 
   for (let attempt = 0; attempt < attempts; attempt += 1) {
-    const palette = orbPalette[Math.floor(Math.random() * orbPalette.length)];
+    const palette = dualOrbPath
+      ? orbPalette[orbitalSlot % orbPalette.length]
+      : orbPalette[Math.floor(Math.random() * orbPalette.length)];
     const orb = {
       x: 0,
       y: 0,
@@ -187,9 +243,11 @@ function createOrb(avoidNearby) {
       anchorX: randomBetween(margin, Math.max(margin, canvasWidth - margin)) / canvasWidth,
       anchorY: randomBetween(margin, Math.max(margin, canvasHeight - margin)) / canvasHeight,
       orbitRatio,
-      orbitVerticalScale: randomBetween(0.72, 1.08),
-      angle: Math.random() * Math.PI * 2,
-      angularSpeed: randomBetween(0.45, 0.9) * (Math.random() < 0.5 ? -1 : 1),
+      orbitVerticalScale: dualOrbPath ? dualOrbPath.verticalScale : randomBetween(0.72, 1.08),
+      angle: dualOrbPath ? dualOrbPath.angle : Math.random() * Math.PI * 2,
+      angularSpeed: dualOrbPath
+        ? dualOrbPath.angularSpeed
+        : randomBetween(0.45, 0.9) * (Math.random() < 0.5 ? -1 : 1),
       animationTime: Math.random() * Math.PI * 2,
       palette
     };
@@ -243,13 +301,13 @@ function collectOrbs() {
     const distanceY = player.y - orb.y;
 
     if (distanceX * distanceX + distanceY * distanceY <= touchDistance * touchDistance) {
-      orbs[index] = createOrb(true);
+      orbs[index] = createOrb(true, index);
       score += 10;
       collectedOrbs += 1;
       scoreValue.textContent = String(score);
 
-      if (collectedOrbs >= orbsToWin) {
-        finishGame("won", "Orb Training complete. The next level will be available later.");
+      if (collectedOrbs >= getLevelConfig().collectionGoal) {
+        finishGame("won", getLevelConfig().completionMessage);
         return;
       }
     }
@@ -395,6 +453,79 @@ function drawHazard() {
   context.restore();
 }
 
+function updateMovingHazards() {
+  movingHazards.forEach((hazard) => {
+    const progress = hazard.phase + hazardAnimationTime * hazard.speed;
+    hazard.x = canvasWidth * (
+      hazard.centerX + Math.cos(progress) * hazard.horizontalAmplitude
+    );
+    hazard.y = canvasHeight * (
+      0.5 + Math.sin(progress * 0.78) * hazard.verticalAmplitude
+    );
+  });
+}
+
+function initializeMovingHazards() {
+  movingHazards.length = 0;
+  if (currentLevel !== 2) {
+    return;
+  }
+
+  movingHazardPaths.forEach((path) => {
+    movingHazards.push({ ...path, x: 0, y: 0, radius: 14 });
+  });
+  updateMovingHazards();
+}
+
+function drawMovingHazard(hazard, index) {
+  const pulse = 1 + Math.sin(hazardAnimationTime * 5 + hazard.phase) * 0.12;
+  const radius = hazard.radius * pulse;
+
+  context.save();
+  context.translate(hazard.x, hazard.y);
+  context.rotate(hazardAnimationTime * hazard.speed * (index === 0 ? 1 : -1));
+  context.shadowColor = hazard.color;
+  context.shadowBlur = 18;
+
+  context.beginPath();
+  context.arc(0, 0, radius * 1.45, 0, Math.PI * 2);
+  context.setLineDash([5, 4]);
+  context.lineWidth = 1.5;
+  context.strokeStyle = hazard.color;
+  context.stroke();
+  context.setLineDash([]);
+
+  for (let point = 0; point < 4; point += 1) {
+    const angle = (point / 4) * Math.PI * 2;
+    context.beginPath();
+    context.moveTo(Math.cos(angle) * radius * 0.55, Math.sin(angle) * radius * 0.55);
+    context.lineTo(Math.cos(angle) * radius * 1.2, Math.sin(angle) * radius * 1.2);
+    context.strokeStyle = hazard.color;
+    context.lineWidth = 2;
+    context.stroke();
+  }
+
+  const core = context.createRadialGradient(
+    -radius * 0.3,
+    -radius * 0.35,
+    1,
+    0,
+    0,
+    radius
+  );
+  core.addColorStop(0, "#ffffff");
+  core.addColorStop(0.35, hazard.color);
+  core.addColorStop(1, "rgba(11, 24, 42, 0.95)");
+  context.beginPath();
+  context.arc(0, 0, radius * 0.72, 0, Math.PI * 2);
+  context.fillStyle = core;
+  context.fill();
+  context.lineWidth = 1;
+  context.strokeStyle = "rgba(255, 255, 255, 0.9)";
+  context.stroke();
+  context.restore();
+}
+
 function drawCollisionFeedback() {
   if (!collisionFeedback) {
     return;
@@ -422,12 +553,13 @@ function resizeCanvas() {
   canvas.height = Math.round(canvasHeight * pixelRatio);
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 
+  updateMovingHazards();
   player.x = clamp(player.x, player.radius, Math.max(player.radius, canvasWidth - player.radius));
   player.y = clamp(player.y, player.radius, Math.max(player.radius, canvasHeight - player.radius));
   orbs.forEach(updateOrbPosition);
   for (let index = 0; index < orbs.length; index += 1) {
     if (!isOrbPathClearOfObstacles(orbs[index])) {
-      orbs[index] = createOrb(true);
+      orbs[index] = createOrb(true, index);
     }
   }
 
@@ -555,6 +687,7 @@ function renderFrame(timestamp) {
     } else {
       updatePlayer(deltaTime);
       hazardAnimationTime += deltaTime;
+      updateMovingHazards();
 
       if (isPlayerTouchingHazard()) {
         handleHazardCollision();
@@ -569,6 +702,7 @@ function renderFrame(timestamp) {
     drawStaticObstacles();
     orbs.forEach(drawOrb);
     drawHazard();
+    movingHazards.forEach(drawMovingHazard);
     drawPlayer();
     drawCollisionFeedback();
   }
@@ -608,6 +742,15 @@ const overlayMenuButton = document.getElementById("overlay-menu-button");
 const nextLevelButton = document.getElementById("next-level-button");
 const beginLevelButton = document.getElementById("begin-level-button");
 const introMenuButton = document.getElementById("intro-menu-button");
+const levelIntroEyebrow = document.getElementById("level-intro-eyebrow");
+const levelIntroTitle = document.getElementById("level-intro-title");
+const levelIntroObjective = document.getElementById("level-intro-objective");
+const levelIntroInstructionItems = [
+  document.getElementById("level-intro-instruction-1"),
+  document.getElementById("level-intro-instruction-2"),
+  document.getElementById("level-intro-instruction-3"),
+  document.getElementById("level-intro-instruction-4")
+];
 const movementKeys = new Set([
   "w", "a", "s", "d",
   "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"
@@ -627,15 +770,17 @@ function openMenuDialog(title, content, trigger) {
 function showGameStateOverlay(state, message) {
   const stateTitles = {
     paused: "PAUSED",
-    won: "LEVEL 1 COMPLETE!",
+    won: `LEVEL ${currentLevel} COMPLETE!`,
     "game-over": "GAME OVER"
   };
 
   gameStateOverlay.dataset.state = state;
+  gameStateOverlay.dataset.level = String(currentLevel);
   stateTitle.textContent = stateTitles[state];
   stateMessage.textContent = message;
   resumeButton.hidden = state !== "paused";
-  nextLevelButton.hidden = state !== "won";
+  nextLevelButton.hidden = state !== "won" || currentLevel !== 1;
+  nextLevelButton.disabled = state !== "won" || currentLevel !== 1;
   if (!gameStateOverlay.open) {
     gameStateOverlay.showModal();
   }
@@ -672,7 +817,8 @@ function resumeGame() {
   pauseButton.focus();
 }
 
-function startNewGame() {
+function startLevel(level, resetRun) {
+  currentLevel = level;
   if (gameStateOverlay.open) {
     gameStateOverlay.close();
   }
@@ -683,23 +829,26 @@ function startNewGame() {
   pressedKeys.clear();
   blockedMovementKeys.clear();
   gameState = "playing";
-  score = 0;
-  lives = initialLives;
-  timeRemaining = initialTimeSeconds;
+  if (resetRun) {
+    score = 0;
+    lives = initialLives;
+    timeRemaining = initialTimeSeconds;
+  }
   collectedOrbs = 0;
   scoreValue.textContent = String(score);
-  timerValue.textContent = String(initialTimeSeconds);
+  timerValue.textContent = String(Math.ceil(timeRemaining)).padStart(2, "0");
   livesValue.textContent = String(lives);
   placePlayerAtSafeStart();
   player.rotation = 0;
   player.animationTime = 0;
   hazardAnimationTime = 0;
+  initializeMovingHazards();
   collisionFeedback = false;
-  gameStatus.textContent = "LEVEL 1 / ORB TRAINING";
+  gameStatus.textContent = getLevelStatusText();
   gameContainer.classList.remove("has-collision");
   orbs.length = 0;
-  for (let index = 0; index < orbCount; index += 1) {
-    orbs.push(createOrb(true));
+  for (let index = 0; index < getLevelConfig().orbCount; index += 1) {
+    orbs.push(createOrb(true, index));
   }
   previousFrameTime = 0;
   menuScreen.hidden = true;
@@ -707,10 +856,38 @@ function startNewGame() {
   pauseButton.focus();
 }
 
-function showLevelIntro() {
+function startNewGame() {
+  startLevel(1, true);
+}
+
+function startCurrentLevel() {
+  startLevel(currentLevel, currentLevel === 1);
+}
+
+function showLevelIntro(level) {
+  currentLevel = level;
+  const config = getLevelConfig();
+
+  levelIntroEyebrow.textContent = config.eyebrow;
+  levelIntroTitle.textContent = config.name;
+  levelIntroObjective.textContent = config.objective;
+  config.instructions.forEach((instruction, index) => {
+    levelIntroInstructionItems[index].textContent = instruction;
+  });
+  beginLevelButton.textContent = config.startLabel;
+  if (gameStateOverlay.open) {
+    gameStateOverlay.close();
+  }
   gameState = "intro";
   levelIntroDialog.showModal();
   beginLevelButton.focus();
+}
+
+function showNextLevelIntro() {
+  if (gameState !== "won" || currentLevel !== 1) {
+    return;
+  }
+  showLevelIntro(2);
 }
 
 function returnToMenu() {
@@ -731,8 +908,9 @@ function returnToMenu() {
   playButton.focus();
 }
 
-playButton.addEventListener("click", showLevelIntro);
-beginLevelButton.addEventListener("click", startNewGame);
+playButton.addEventListener("click", () => showLevelIntro(1));
+beginLevelButton.addEventListener("click", startCurrentLevel);
+nextLevelButton.addEventListener("click", showNextLevelIntro);
 introMenuButton.addEventListener("click", returnToMenu);
 pauseButton.addEventListener("click", pauseGame);
 resumeButton.addEventListener("click", resumeGame);
@@ -770,7 +948,7 @@ window.addEventListener("keydown", (event) => {
 
     if (collisionFeedback) {
       collisionFeedback = false;
-      gameStatus.textContent = "LEVEL 1 / ORB TRAINING";
+      gameStatus.textContent = getLevelStatusText();
       gameContainer.classList.remove("has-collision");
     }
     pressedKeys.add(key);
